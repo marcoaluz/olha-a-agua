@@ -2,3 +2,7 @@
 construido/
 *.tmp
 *.env
+node_modules/
+pc/jogo/
+pc/saida/
+pc/demo.txt

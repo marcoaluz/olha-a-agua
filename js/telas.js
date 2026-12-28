@@ -27,6 +27,13 @@ const Telas = {
     if (nova >= 0 || caiu || !el.firstChild.children.length || novo) el.firstChild.innerHTML = l.map((x, i) => this.estrela((x.ok > 0 ? 'on' : x.ok < 0 ? 'nao' : '') + (i === nova ? ' ganhou' : ''))).join(''); el.lastChild.innerHTML = this.metasLista(d, r, nova); this.antOk = l.map(x => x.ok);
     if (nova >= 0 && !r.fim) { som.efeito('estrela'); el.classList.add('abre'); clearTimeout(this.tE); this.tE = setTimeout(() => el.classList.remove('abre'), 2800); }
   },
+  /* o navegador também prepara cada tipo de desenho da interface na primeira vez que ele aparece. Aqui eles estreiam quase invisíveis, no menu, e não no meio de uma venda */
+  estrear() {
+    const d = document.createElement('div'), im = `<img alt="" src="${JG.icone.agua}">`; d.setAttribute('aria-hidden', 'true'); d.style.cssText = 'position:fixed;inset:0;opacity:.01;pointer-events:none;z-index:9999;overflow:hidden;contain:strict';
+    const bal = (c, k, x) => `<div class="bal ${c}" style="--k:${k};--c:#ff9d00;pointer-events:none;transform:translate3d(${x}px,140px,0) scale(.87)"><div class="q">${im}</div><i>1</i><i class="rv">J</i><i class="x">x</i></div>`, ganho = (c, y) => `<div class="pop ${c}" style="transform:translate3d(300px,${y}px,0)"><span>+R$ 12 Olha</span></div>`;
+    d.innerHTML = bal('', .7, 80) + bal('grito meu', .4, 160) + bal('at', .3, 240) + bal('falta', .9, 320) + bal('ouro', .6, 420) + bal('mira', .5, 520) + bal('cima', .2, 600) + ganho('', 220) + ganho('mal', 270) + ganho('bom', 320) + ganho('dele', 370) + '<div class="mt" style="pointer-events:none;transform:translate3d(700px,140px,0)">!</div><div class="mt av" style="transform:translate3d(800px,140px,0)">!</div>';
+    const f = document.createElement('div'); f.textContent = '!'; f.style.cssText = 'position:absolute;left:0;right:0;top:55%;text-align:center;font:400 clamp(48px,11vmin,96px)/1 Knewave;color:#e4002b;-webkit-text-stroke:.14em #fff;paint-order:stroke fill;filter:drop-shadow(0 6px 0 rgba(10,20,50,.35));animation:passa 1.15s both'; d.append(f); document.body.append(d); setTimeout(() => d.remove(), 1500);
+  },
   faixa(txt, cor) { const f = $('faixa'); f.textContent = _(txt); f.style.setProperty('--l', cor); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); },
   /* golpe do chefe chegando: nome e a saída, bem no alto */
   golpe(tipo, quem) { const g = GOLPES[tipo], el = $('golpe'); el.querySelector('img').src = this.retrato(quem, 'grito'); el.querySelector('b').textContent = _(g.nome) + '!'; el.querySelector('span').textContent = _(g.resp); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); clearTimeout(this.tG); this.tG = setTimeout(() => el.classList.remove('on'), 3400); },
@@ -97,13 +104,13 @@ const Telas = {
   opcoes(volta) {
     this.painel('Opções', c => {
       const op = (t, l, at, fn, p) => { const d = document.createElement('div'); d.className = 'op'; d.innerHTML = `<b>${_(t)}</b><div class="chips"></div>${p ? `<p>${_(p)}</p>` : ''}`; this.chips(d.querySelector('.chips'), l, at, fn); c.append(d); };
-      const vol = document.createElement('div'); vol.className = 'op vols'; vol.innerHTML = `<b>${_('Volume')}</b>` + [['volM', 'Música'], ['volE', 'Efeitos'], ['volV', 'Vozes']].map(([k, n]) => `<label><span>${_(n)}</span><input type="range" min="0" max="10" step="1" data-k="${k}" value="${Math.round(P[k] * 10)}"><output>${Math.round(P[k] * 10)}</output></label>`).join(''); c.append(vol);
+      const vol = document.createElement('div'); vol.className = 'op vols'; vol.innerHTML = `<b>${_('Volume')}</b>` + [['volM', 'Música'], ['volE', 'Efeitos'], ['volV', 'Vozes'], ['volA', 'Ambiente']].map(([k, n]) => `<label><span>${_(n)}</span><input type="range" min="0" max="10" step="1" data-k="${k}" value="${Math.round(P[k] * 10)}"><output>${Math.round(P[k] * 10)}</output></label>`).join(''); c.append(vol);
       vol.oninput = e => { const k = e.target.dataset.k; P[k] = +e.target.value / 10; e.target.nextElementSibling.textContent = e.target.value; som.volumes(P); if (k === 'volE') som.efeito('venda', { seq: 1 }); if (k === 'volV') som.gritar('agua', P.eu || P.ultimo); salvar(); };
       op('Idioma', [['pt', 'Português'], ['en', 'English']], LINGUA, k => { mudarLingua(k); P.lingua = k; salvar(); this.opcoes(volta); });
       op('Controle', [['toque', JG.toque ? 'Tocar no cliente' : 'Clicar no cliente'], ['analogico', JG.toque ? 'Direcional na tela' : 'Andar você mesmo']], P.ctrl, k => { P.ctrl = k; salvar(); }, JG.toque ? 'No direcional, encoste no carro e a venda sai sozinha.' : 'Setas, WASD ou controle movem você em qualquer um dos dois. Andando, encoste no carro e a venda sai sozinha.');
       op('Encher a caixa', [[false, 'Eu escolho'], [true, 'Sozinho']], P.auto, k => { P.auto = k; salvar(); }, 'Sozinho, a caixa enche na calçada com o que mais vai sair.');
       op('Vibração do controle', [[true, 'Ligada'], [false, 'Desligada']], P.vibra !== false, k => { P.vibra = k; salvar(); if (k) vibrar(90); });
-      op('Gráficos', [['auto', 'Automático'], ['alta', 'Máximo'], ['leve', 'Leve']], P.graf, k => { P.graf = k; salvar(); Cena.graduar(k === 'leve' ? 3 : 0); }, 'No automático, o jogo ajusta a nitidez sozinho se o aparelho ficar lento.');
+      op('Gráficos', [['auto', 'Automático'], ['alta', 'Máximo'], ['leve', 'Leve']], P.graf, k => { P.graf = k; salvar(); Cena.graduar(k === 'leve' ? 3 : 0); Cena.medir(); }, 'No automático, o jogo ajusta a nitidez sozinho se o aparelho ficar lento.');
       if (window.NATIVO) op('Tela', [[true, 'Cheia'], [false, 'Janela']], P.cheia !== false, k => { P.cheia = k; salvar(); NATIVO.tela(k); });
       op('Rival na campanha', [['facil', 'Tranquilo'], ['normal', 'Esperto'], ['dificil', 'Casca-grossa']], P.dif, k => { P.dif = k; if (k !== 'dificil') P.soDificil = false; salvar(); });
     }, volta);

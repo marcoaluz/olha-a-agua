@@ -23,10 +23,10 @@ Jogo em 3D para PC, que também roda no navegador. O jogador vende num farol bra
 | `js/jogo.js` | Progresso, campanha, partidas, saguão online, eventos e o laço. |
 | `js/modelos.js` | Carros, bonde, os 8 personagens com roupa por peça e traje de gala, pedestres, ícones, retratos. |
 | `js/cenario.js` | Os 7 lugares, luz por hora do dia, clima, festas, onda, cancelas, loja, apagão. |
-| `js/som.js`, `js/gravacoes.js` | Música por lugar e efeitos sintetizados; o que for gravado entra em `gravacoes.js`. |
+| `js/som.js`, `js/gravacoes.js` | Música por lugar, efeitos e fundo de cada lugar (`FUNDO`) sintetizados; o que for gravado entra em `gravacoes.js` (o ambiente já é gravado, em `ambiente/`, com o sintetizado de reserva). O ambiente tem volume próprio (`P.volA`) e fica abaixo da música. |
 | `js/base3d.js`, `js/three.js` | Montador de malhas; Three.js r180 (MIT, não editar). |
 | `fotos/fase1.jpg` a `fase45.jpg` | Foto de cada fase, usada na prévia "Amanhã" e no mapa. Mudou o visual de uma fase: `testes/fotos.py` refaz (precisa de Playwright). `festa1.jpg` a `festa7.jpg` são das festas: `testes/fotos_festas.py`. |
-| `ferramentas/gravar.mjs` | Grava vozes e músicas no ElevenLabs a partir de `ferramentas/roteiro.mjs`. |
+| `ferramentas/gravar.mjs` | Grava vozes, músicas e sons de ambiente no ElevenLabs a partir de `ferramentas/roteiro.mjs`. |
 
 ## Regras do jogo que não podem quebrar
 - Mercadoria vale só para a fase e só é cobrada se a fase terminar (`P.pago`). O que sobra vira crédito (`haver`), menos o que tem `perde`.
@@ -50,5 +50,5 @@ Jogo em 3D para PC, que também roda no navegador. O jogador vende num farol bra
 6. O retrato da rua no online tem limite de 4 KB (hoje chega a 2,1 KB).
 
 ## Falta
-- Gravar vozes e músicas: `docs/VOZES.md`.
+- Se um dia quiser, vozes e músicas gravadas: `docs/VOZES.md`. O ambiente (`ambiente/`) já está gravado e aprovado. Gasta créditos: mostre a lista e o custo antes. Vozes ficam sintetizadas por decisão do dono.
 - Steam: conta, número do jogo, conquistas cadastradas com os mesmos `id` de `CONQUISTAS` e o online pela rede da Steam. Para o online, `window.NATIVO.sala` precisa de um objeto com os métodos de `SalaLocal` (`presence`, `peers`, `onPeers`, `join`, `leave`).

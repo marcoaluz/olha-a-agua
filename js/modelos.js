@@ -1721,7 +1721,7 @@ function sema() {
 /* ------------------------------------------------- estúdio: ícones e retratos em adesivo */
 let _est = null, _fecha = 0; const _foto = {};
 function estudio() {
-  clearTimeout(_fecha); _fecha = setTimeout(() => { if (_est) { _est.r.dispose(); _est.r.forceContextLoss(); _est = null; } }, 12000); if (_est) return _est;
+  const fecha = () => { if (typeof JG !== 'undefined' && JG.tela === 'dia') { _fecha = setTimeout(fecha, 5000); return; } if (_est) { _est.r.dispose(); _est.r.forceContextLoss(); _est = null; } }; clearTimeout(_fecha); _fecha = setTimeout(fecha, 12000); if (_est) return _est; // fechar trava a tela por um instante: espera a fase acabar
   const r = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setClearColor(0, 0); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
   const c = new THREE.Scene(), sol = new THREE.DirectionalLight('#fff2dc', 2.7), hemi = new THREE.HemisphereLight('#e6f3ff', '#d8b59a', 1.75), contra = new THREE.DirectionalLight('#bfe0ff', 1.1), cam = new THREE.PerspectiveCamera(20, 1, .05, 60); sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024); sol.shadow.bias = -.0006; sol.shadow.normalBias = .02; sol.shadow.radius = 4; contra.position.set(-3, 2, -4); c.add(sol, sol.target, hemi, contra); return _est = { r, c, sol, cam };
 }

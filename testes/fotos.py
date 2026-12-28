@@ -11,7 +11,7 @@ A,B=(args+[1,45])[:2] if len(args)==2 else (1,45); LISTA=[int(x) for x in os.env
 async def main():
     srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=RAIZ));threading.Thread(target=srv.serve_forever,daemon=True).start()
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+        b=await p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
         pg=await b.new_page(viewport={'width':960,'height':600});pg.set_default_timeout(200000);pg.on('pageerror',lambda e:print('ERRO',e))
         await pg.add_init_script("window.PARADO=true;localStorage.setItem('olhaagua.v1',JSON.stringify({v:3,vagas:[null,null,null],lingua:'pt',graf:'alta'}));")
         await pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html');await pg.wait_for_function('window.PRONTO===true')

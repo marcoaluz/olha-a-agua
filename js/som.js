@@ -1,6 +1,7 @@
 'use strict';
 /* OLHA A ÁGUA! · som.js — música, buzina, caixa registradora e gogó, tudo sintetizado.
-   Se js/gravacoes.js listar um MP3 para o momento, ele toca no lugar do som sintetizado. */
+   Se js/gravacoes.js listar um MP3 para o momento, ele toca no lugar do som sintetizado.
+   O fundo de cada lugar (AMBIENTES) tem volume próprio e fica sempre abaixo da música. */
 const NOTA = m => 440 * Math.pow(2, (m - 69) / 12);
 // harmonia: [baixo, acorde do cavaco]
 const HARM = [[43, [62, 67, 71, 76]], [43, [62, 67, 71, 74]], [40, [62, 68, 71, 76]], [40, [62, 68, 71, 74]], [45, [60, 64, 69, 76]], [45, [60, 67, 69, 72]], [38, [60, 66, 69, 74]], [38, [60, 66, 72, 74]]];
@@ -17,6 +18,11 @@ const F16 = s => [...s].map(c => +c || 0), RITMOS = {
   ladeira: { bpm: 88, h: [[38, [57, 62, 65, 69]], [36, [55, 60, 64, 67]], [34, [58, 62, 65, 70]], [45, [57, 61, 64, 69]]], ch: F16('1000100010001000'), bx: F16('1000001000101000'), gr: F16('1001001000101000'), ca: F16('0000100000001010'), ag: F16('1010110110101101'), cor: 'corda', lead: 'flauta', m: [[0, 74, 5], [6, 77, 2], [8, 76, 3], [12, 74, 3], [16, 72, 8], [26, 74, 4], [32, 70, 4], [36, 74, 4], [40, 77, 6], [48, 76, 5], [54, 73, 6]] },
   duelo: { bpm: 126, h: [[45, [60, 64, 69]], [45, [60, 64, 69]], [41, [60, 65, 69]], [40, [59, 64, 68]]], ch: F16('1001001010010010'), bx: F16('1011101110111011'), gr: F16('1000100010001000'), ca: F16('0010101100101011'), ag: F16('1111111111111111'), cor: 'metal', lead: 'metal', m: [[0, 69, 2], [3, 72, 2], [6, 76, 5], [16, 75, 2], [19, 76, 2], [22, 72, 5], [32, 77, 2], [35, 76, 2], [38, 72, 5], [48, 71, 2], [50, 72, 2], [52, 74, 2], [54, 76, 6]] },
 };
+/* fundo sintetizado: a cada tantos segundos [de, até] cada lugar solta um destes sons, sempre baixinho */
+const FUNDO = {
+  avenida: [['passarinho', 4, 10], ['motor', 6, 13]], orla: [['gaivota', 7, 16]], centro: [['bonde', 13, 26], ['vozes', 1, 2.2]], feira: [['vozes', .5, 1.3], ['passarinho', 9, 18]],
+  pedagio: [['caminhao', 7, 15], ['passarinho', 12, 24]], estadio: [['torcida', 2.4, 4.2]], ladeira: [['sino', 18, 34], ['passarinho', 6, 14]] };
+const EMENDA = 2.5; // segundos em que o fim do som gravado se mistura com o começo dele mesmo
 class Som {
   constructor() { this.ligado = true; this.ctx = null; this.modo = null; this.p = 0; this.animo = 0; }
   iniciar(fora) {
@@ -25,23 +31,60 @@ class Som {
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -15; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .16;
     this.mestre = c.createGain(); this.mestre.gain.value = this.ligado ? .9 : 0; this.mestre.connect(comp); comp.connect(c.destination);
     this.mus = c.createGain(); this.mus.gain.value = this.vM ?? .6; this.mus.connect(this.mestre); this.fx = c.createGain(); this.fx.gain.value = this.vE ?? .75; this.fx.connect(this.mestre);
+    this.amb = c.createGain(); this.amb.gain.value = this.vA ?? 1; this.amb.connect(this.mestre);
     this.rui = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); { const d = this.rui.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     const n = c.sampleRate * .9 | 0, ir = c.createBuffer(2, n, c.sampleRate); for (let h = 0; h < 2; h++) { const d = ir.getChannelData(h); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.4); }
     this.sala = c.createConvolver(); this.sala.buffer = ir; const gs = c.createGain(); gs.gain.value = .28; this.sala.connect(gs); gs.connect(this.mestre);
     this.cordas = [55, 67, 76].map(m => ({ m, b: this.corda(NOTA(m)) }));
     // rua ao fundo
-    const s = c.createBufferSource(); s.buffer = this.rui; s.loop = true; const f = this.fRua = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260; const g = this.gRua = c.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(this.mestre); s.start();
-    const s2 = c.createBufferSource(); s2.buffer = this.rui; s2.loop = true; const f2 = c.createBiquadFilter(); f2.type = 'highpass'; f2.frequency.value = 2600; const g2 = this.gChuva = c.createGain(); g2.gain.value = 0; s2.connect(f2); f2.connect(g2); g2.connect(this.mestre); s2.start();
+    const s = c.createBufferSource(); s.buffer = this.rui; s.loop = true; const f = this.fRua = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260; const g = this.gRua = c.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(this.amb); s.start();
+    const s2 = c.createBufferSource(); s2.buffer = this.rui; s2.loop = true; const f2 = c.createBiquadFilter(); f2.type = 'highpass'; f2.frequency.value = 2600; const g2 = this.gChuva = c.createGain(); g2.gain.value = 0; s2.connect(f2); f2.connect(g2); g2.connect(this.amb); s2.start();
     this.prox = c.currentTime + .1; if (!fora) setInterval(() => this.agenda(), 40);
   }
   corda(f) { const c = this.ctx, sr = c.sampleRate, N = Math.round(sr / f), len = sr * .7 | 0, b = c.createBuffer(1, len, sr), d = b.getChannelData(0), r = new Float32Array(N); let lp = 0; for (let i = 0; i < N; i++) { lp += ((Math.random() * 2 - 1) - lp) * .8; r[i] = lp; } let k = 0; for (let i = 0; i < len; i++) { const a = r[k], z = r[(k + 1) % N]; d[i] = a; r[k] = (a + z) * .5 * .988; k = (k + 1) % N; } for (let i = 0; i < 300; i++) d[len - 1 - i] *= i / 300; return b; }
   alternar() { this.ligado = !this.ligado; if (this.faixaM) this.faixaM.volume = this.ligado ? this.vM / .86 : 0; if (this.ctx) this.mestre.gain.setTargetAtTime(this.ligado ? .9 : 0, this.ctx.currentTime, .05); return this.ligado; }
   tocar(modo) { if (this.modo === modo) return; this.modo = modo; if (this.ctx) this.prox = Math.max(this.prox, this.ctx.currentTime + .05); this.trilha(); }
-  volumes(p) { this.vM = p.volM * .86; this.vE = p.volE * .94; this.vV = p.volV; if (this.ctx) { this.mus.gain.setTargetAtTime(this.gravada ? 0 : this.vM, this.ctx.currentTime, .1); this.fx.gain.setTargetAtTime(this.vE, this.ctx.currentTime, .1); } if (this.faixaM) this.faixaM.volume = this.ligado ? p.volM : 0; }
+  volumes(p) { this.vM = p.volM * .86; this.vE = p.volE * .94; this.vV = p.volV; this.vA = (p.volA ?? .7) / .7; if (this.ctx) { this.amb.gain.setTargetAtTime(this.vA, this.ctx.currentTime, .1); this.mus.gain.setTargetAtTime(this.gravada ? 0 : this.vM, this.ctx.currentTime, .1); this.fx.gain.setTargetAtTime(this.vE, this.ctx.currentTime, .1); } if (this.faixaM) this.faixaM.volume = this.ligado ? p.volM : 0; }
   lugar(id) { if (this.onde === id) return; this.onde = id; this.trilha(); }
   /* se houver música gravada para o momento, ela toca no lugar da sintetizada */
   trilha() { const M = this.modo, k = M === 'menu' || M === 'festa' ? M : this.onde === 'duelo' ? 'duelo' : this.onde, u = MUSICAS[k]; if (!u) { if (this.faixaM) this.faixaM.pause(); this.faixaM = null; if (this.gravada) { this.gravada = null; if (this.ctx) this.mus.gain.value = this.vM; } return; } if (this.gravada === u) return; if (this.faixaM) this.faixaM.pause(); this.gravada = u; if (this.ctx) this.mus.gain.value = 0; try { this.faixaM = new Audio(u); this.faixaM.loop = true; this.faixaM.volume = this.ligado ? (this.vM ?? .6) / .86 : 0; this.faixaM.play().catch(() => {}); } catch (e) {} }
-  rua(mov, chuva, mar = 0) { if (!this.ctx) return; const t = this.ctx.currentTime; this.gRua.gain.setTargetAtTime(.05 + mov * .16, t, .3); this.fRua.frequency.setTargetAtTime(180 + mov * 420, t, .3); this.gChuva.gain.setTargetAtTime(chuva * .05, t, .6); if (mar) this.gRua.gain.setTargetAtTime(.07 + mov * .13 + .06 * Math.max(0, Math.sin(t * .9)), t, .5); }
+  /* chamada a cada quadro. mov: trânsito de 0 a 1 · chuva: 0, 1 (chuva) ou 2 (temporal) · onde: lugar da rua · noite: passarinho dorme */
+  rua(mov, chuva, onde, noite) {
+    if (!this.ctx) return; const t = this.ctx.currentTime, gr = this.temFundo(onde), gc = this.temFundo('chuva'), k = gr ? .45 : 1; this.fRua.frequency.setTargetAtTime(180 + mov * 420, t, .3); this.gChuva.gain.setTargetAtTime(chuva && !gc ? .02 : 0, t, .6);
+    this.gRua.gain.setTargetAtTime(k * (onde === 'orla' && !gr ? .07 + mov * .13 + .06 * Math.max(0, Math.sin(t * .9)) : .05 + mov * .16), t, .4);
+    this.lacos({ [gr ? onde : '']: 1, [chuva && gc ? 'chuva' : '']: 1 }); if (!gr && this.ligado && this.ctx.state === 'running') this.fundo(onde, t, noite, chuva);
+    if (chuva === 1) { if (this.longe === undefined) this.longe = t + 8; if (t > this.longe) { this.longe = t + 25 + Math.random() * 30; this.efeito('trovao', { longe: 1 }); } } else this.longe = undefined; // no temporal, quem chama o trovão é o relâmpago
+  }
+
+  /* ---------- fundo de cada lugar ---------- */
+  temFundo(k) { return !!AMBIENTES[k] && !this.falhou?.[k]; }
+  /* cada som gravado usa dois tocadores: o segundo entra antes de o primeiro acabar, então não se ouve a emenda. Funciona abrindo o index.html direto */
+  lacos(quer) {
+    const L = this.laco = this.laco || {}, ag = performance.now(), dt = Math.min(.2, (ag - (this.tL || ag)) / 1000); if (this.tL && ag - this.tL < 40) return; this.tL = ag;
+    for (const k in quer) if (k && !L[k]) { const [u, vol] = AMBIENTES[k], novo = () => { const a = new Audio(u); a.preload = 'auto'; a.onerror = () => { (this.falhou = this.falhou || {})[k] = 1; }; return a; }; L[k] = { a: [novo(), novo()], i: 0, v: 0, vol }; }
+    for (const k in L) {
+      const l = L[k]; l.v += Math.max(-dt / 1.2, Math.min(dt / 1.2, (quer[k] ? 1 : 0) - l.v)); if (!quer[k] && l.v <= .001) { l.a.forEach(a => a.pause()); delete L[k]; continue; }
+      let a = l.a[l.i]; const D = a.duration; if (D && (a.ended || a.currentTime > D - EMENDA)) { l.i = 1 - l.i; a = l.a[l.i]; a.currentTime = 0; l.anda = 0; } if (a.paused && !a.ended && ag > (l.anda || 0)) { l.anda = ag + 1000; a.play().catch(() => {}); }
+      for (const x of l.a) { const d = x.duration || 0, e = Math.min(1, x.currentTime / EMENDA, (d - x.currentTime) / EMENDA); x.volume = this.ligado ? Math.min(1, l.vol * (this.vA ?? 1) * l.v * Math.sin(Math.max(0, e || 0) * Math.PI / 2)) : 0; }
+    }
+  }
+  /* a janela sumiu ou voltou: o que é MP3 não para junto com o sintetizador */
+  dormir(sim) { for (const k in this.laco) { const l = this.laco[k]; if (sim) l.a.forEach(a => a.pause()); l.anda = 0; } if (this.faixaM) sim ? this.faixaM.pause() : this.faixaM.play().catch(() => {}); }
+  fundo(onde, t, noite, chuva) {
+    if (this.ondeF !== onde) { this.ondeF = onde; this.proxF = (FUNDO[onde] || []).map(([, a, b]) => t + Math.random() * a + (b - a) * .3); }
+    (FUNDO[onde] || []).forEach(([n, a, b], i) => { if (t < this.proxF[i]) return; this.proxF[i] = t + a + Math.random() * (b - a); if (!((noite || chuva) && (n === 'passarinho' || n === 'gaivota'))) this.somFundo(n, t + .02); });
+  }
+  somFundo(n, t) {
+    const A = this.amb, r = Math.random, S = (...x) => this.osc(...x);
+    if (n === 'passarinho') { const f = 2500 + r() * 1100, q = 2 + r() * 4 | 0; for (let i = 0; i < q; i++) S('sine', f * (1 + r() * .12), t + i * .13, .07, .02 + r() * .012, A, f * (i % 2 ? .82 : 1.22), .012); }
+    else if (n === 'gaivota') { const q = 2 + r() * 2 | 0; for (let i = 0; i < q; i++) for (const m of [1, 2.02]) S('triangle', 1250 * m, t + i * .34, .26, .02 / m, A, 820 * m, .04); }
+    else if (n === 'motor') this.ruido(t, 2.6, .07, 240, 'bandpass', A, 130, 1.4);
+    else if (n === 'caminhao') { this.osc('sawtooth', 58, t, 3.4, .035, A, 43, .9); this.ruido(t, 3.6, .1, 200, 'bandpass', A, 100, 1.2); if (r() < .5) this.ruido(t + 3, .45, .03, 2600, 'highpass', A); }
+    else if (n === 'bonde') { for (const d of [0, .32]) for (const m of [1, 2.76]) S('sine', 1040 * m, t + d, .8, .028 / m, A); this.ruido(t + .5, 3, .06, 420, 'bandpass', A, 260, 3); }
+    else if (n === 'vozes') { const q = 2 + r() * 4 | 0, f = 380 + r() * 420; for (let i = 0; i < q; i++) this.ruido(t + i * .16, .15, .05, f * (.8 + r() * .5), 'bandpass', A, f, 6); }
+    else if (n === 'torcida') { this.ruido(t, 4.6, .06, 620, 'bandpass', A, 820, 1.2); if (r() < .3) for (let i = 0; i < 5; i++) this.osc('sine', 95, t + [0, .3, .6, .75, .9][i], .16, .07, A, 60); }
+    else if (n === 'sino') { const q = 1 + r() * 3 | 0; for (let i = 0; i < q; i++) for (const [m, v] of [[1, .035], [2, .02], [2.4, .014], [3, .01], [.5, .02]]) S('sine', 440 * m, t + i * 1.7, 2.8 / Math.sqrt(m), v, A); }
+  }
 
   /* ---------- samba ---------- */
   agenda(ate) {
@@ -96,7 +139,7 @@ class Som {
     else if (n === 'verde') { S('triangle', NOTA(79), t, .2, .2, F); S('triangle', NOTA(72), t + .12, .35, .2, F); }
     else if (n === 'tique') { S('square', 1250, t, .03, .07, F); }
     else if (n === 'apito') { for (const d of a.longo ? [0] : [0, .16]) { const o = this.osc('square', 2300, t + d, a.longo ? .7 : .12, .07, F, 2350); this.ruido(t + d, a.longo ? .7 : .12, .12, 2500, 'bandpass', F, 0, 8); } }
-    else if (n === 'trovao') { this.ruido(t, 2, .5, 240, 'lowpass', F, 50); }
+    else if (n === 'trovao') { const l = Object.keys(AMBIENTES).filter(k => k.startsWith('trovao') && this.temFundo(k)), k = l[Math.random() * l.length | 0], v = a.longe ? .35 : 1; if (k) { const x = new Audio(AMBIENTES[k][0]); x.volume = Math.min(1, AMBIENTES[k][1] * v * (this.vA ?? 1)); x.play().catch(() => {}); } else this.ruido(t, a.longe ? 3 : 2, .38 * v, a.longe ? 150 : 240, 'lowpass', this.amb, 50); }
     else if (n === 'derreteu') { S('sine', 900, t, .5, .16, F, 180); }
     else if (n === 'moeda') { S('triangle', NOTA(88), t, .06, .16, F); S('triangle', NOTA(93), t + .05, .16, .16, F); }
     else if (n === 'estrela') { [79, 83, 86, 91].forEach((m, i) => { this.pin(m, t + i * .055, .55); S('triangle', NOTA(m), t + i * .055, .3, .12, F); }); this.ruido(t + .16, .3, .07, 7000, 'highpass', F); }

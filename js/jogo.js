@@ -5,7 +5,7 @@ const som = new Som();
 const CHAVE = 'olhaagua.v1', DEMO = !!window.DEMO; // na demo, a campanha vai até o fim do primeiro mundo
 const PERFIL = (quem, dinheiro = 0) => ({ quem, equip: {}, hab: {}, tem: {}, dinheiro });
 /* P guarda as opções e, soltos ao lado, os dados da campanha aberta. As três campanhas ficam em P.vagas */
-const OPC0 = () => ({ v: 3, vaga: 0, vagas: [null, null, null], som: true, volM: .7, volE: .8, volV: 1, lingua: null, cheia: true, ctrl: 'toque', auto: false, vibra: true, graf: 'auto', rec: 0, recD: 0, nome: '', ultimo: 'dinho', ultRv: 'keila', ultModo: 'duelo', conq: {}, esc: 0, vendasT: 0 });
+const OPC0 = () => ({ v: 3, vaga: 0, vagas: [null, null, null], som: true, volM: .7, volE: .8, volV: 1, volA: .7, lingua: null, cheia: true, ctrl: 'toque', auto: false, vibra: true, graf: 'auto', rec: 0, recD: 0, nome: '', ultimo: 'dinho', ultRv: 'keila', ultModo: 'duelo', conq: {}, esc: 0, vendasT: 0 });
 /* onde = a tela em que a pessoa parou; pago = saldo de antes do depósito, para devolver se ela sair ou refizer; placar = quantas vezes cada chefe venceu */
 const CAMP0 = () => ({ eu: null, fase: 0, dinheiro: 40, haver: 0, equip: {}, hab: {}, tem: {}, vistos: {}, fim: false, vendas: 0, vit: 0, der: 0, onde: 'mapa', pago: null, libera: [], trajes: [], traje: null, placar: {}, perdas: 0, novidade: 0, dif: 'normal', soDificil: true, ultDuelo: null, sorteio: null, estrelas: {} });
 const ZERO = () => ({ ...OPC0(), ...CAMP0() });
@@ -45,7 +45,12 @@ const JG = {
 };
 function elenco(p0, p1) { JG.quem = [p0.quem, p1 ? p1.quem : null]; JG.visual = [{ ...VISUAL0(), ...p0.equip }, { ...VISUAL0(), ...(p1 ? p1.equip : {}) }]; Cena.elencar(p0.quem, p0.equip, p1 && p1.quem, p1 && p1.equip); }
 function montarRua(d, jogs, op = {}) { // prepara cena e regras de uma fase
-  Cena.limpar(); JG.rua = op.rua || new Rua(d, jogs, op.semente ?? (Date.now() / 1000 | 0) % 99991, { modo: op.modo, golpe: op.golpe, donoGolpe: 1 }); JG.lugar = d.lugar || 'avenida'; const c = Cena.cen, sem = d.apagao && !d.vitrine || JG.lugar === 'pedagio'; c.lugar?.(JG.lugar); c.clima(d.clima); c.evento(d.evento || null); c.apagao(!!d.apagao && !d.vitrine); if (JG.lugar === 'avenida') c.loja(P.fim && !d.apagao && !op.fechada ? 'aberta' : 'fechada'); Cena.sema.userData.luz(sem ? 'apagado' : 'verde'); Cena.sema.userData.cara(d.apagao && !d.vitrine ? 'sono' : 'normal'); Cena.humorSema = 'normal'; som.animo = 0; som.lugar(d.duelo && !d.vitrine ? 'duelo' : JG.lugar); Telas.ant = ''; Telas.antD = ['', ''];
+  Cena.limpar(); JG.rua = op.rua || new Rua(d, jogs, op.semente ?? (Date.now() / 1000 | 0) % 99991, { modo: op.modo, golpe: op.golpe, donoGolpe: 1 }); const antesL = JG.lugar; JG.lugar = d.lugar || 'avenida'; const c = Cena.cen, sem = d.apagao && !d.vitrine || JG.lugar === 'pedagio'; c.lugar?.(JG.lugar); c.clima(d.clima); c.evento(d.evento || null); c.apagao(!!d.apagao && !d.vitrine); if (JG.lugar === 'avenida') c.loja(P.fim && !d.apagao && !op.fechada ? 'aberta' : 'fechada'); Cena.sema.userData.luz(sem ? 'apagado' : 'verde'); Cena.sema.userData.cara(d.apagao && !d.vitrine ? 'sono' : 'normal'); Cena.humorSema = 'normal'; som.animo = 0; som.lugar(d.duelo && !d.vitrine ? 'duelo' : JG.lugar); Telas.ant = ''; Telas.antD = ['', '']; Cena.preparar(antesL !== JG.lugar); if (d.vitrine) adiantar();
+}
+/* retratos e ícones que o painel da fase vai pedir, feitos um por vez enquanto a pessoa lê a conversa ou o jornal */
+let tAd = 0; function adiantar() {
+  clearTimeout(tAd); if (window.PARADO) return; const l = [() => Telas.retrato('sema', 'feliz')]; JG.quem.forEach((q, i) => { if (q) l.push(() => Telas.retrato(q, 'feliz', JG.visual[i])); }); const rival = JG.quem[1]; if (rival) l.push(() => Telas.retrato(rival, 'grito')); for (const h of HABS) l.push(() => JG.ic(h));
+  const vai = () => { const f = l.shift(); if (!f) return; try { f(); } catch (e) {} tAd = setTimeout(vai, 90); }; tAd = setTimeout(vai, 900);
 }
 const vitrine = (d, hora) => { montarRua({ ...d, vitrine: 1, quer: {}, pedidos: 0, farois: 1e6, motos: 0, apagao: 0, infinito: 0, pedagio: 0, onda: 0, torcida: 0, gol: 0, pes: 0, bonde: d.bonde, duelo: 0, verm: 24 }, [montarJogador(PERFIL(JG.quem[0]))], { fechada: d.fechada }); if (d.parado) { const r = JG.rua; r.dia.verm = 1e9; r.soltou = true; r.soltarLeva(); r.mudar('amarelo', 1.2); if (d.parado === 1) { for (let i = 0; i < 480; i++) { r.t += PASSO; r.passoFarol(PASSO); for (let k = r.agenda.length - 1; k >= 0; k--) if (r.agenda[k].t <= r.t) r.agenda.splice(k, 1)[0].fn(); r.passoCarros(PASSO); } r.ev.length = 0; if (JG.lugar !== 'pedagio') Cena.sema.userData.luz('vermelho'); } } Cena.hora = Cena.horaAlvo = hora; }; // parado: sinal fechado, os carros esperam na faixa
 const horaDe = (d, n) => d.infinito ? (.2 + n * .055) % 1 : d.noite ? .86 + Math.min(.12, n * .02) : (d.ini ?? .32) + .42 * Math.min(1, n / (d.farois || 5));
@@ -89,7 +94,7 @@ function abrirFase(i = JG.fase) {
 }
 function comecar(d, js, { niveis = [], modo, semente, rua, golpe } = {}) {
   montarRua(d, js, { modo, semente, rua, golpe, fechada: JG.modo === 'campanha' }); const r = JG.rua, camp = JG.modo === 'campanha'; JG.cerebros = rua ? [] : r.v.map((v, i) => niveis[i] != null ? new Cerebro(r, v, niveis[i], { amigo: modo === 'dupla' }) : null).filter(Boolean); JG.tela = 'dia'; Cena.foco = 'rua'; Cena.horaAlvo = horaDe(d, 0); if (rua) Cena.hora = Cena.horaAlvo; som.tocar(d.noite ? 'noite' : 'calcada'); Comando.usouDir = false; Comando.sel = 0;
-  if (JG.locais === 2) { r.v.forEach(v => v.manual = true); Telas.montarDuo(); } Telas.mostrar('hud'); Telas.metasJogo(1); Telas.jogo(); $('estoque').classList.remove('chama'); tut = camp && JG.fase === 0 && P.fase === 0 ? { p: 0 } : null; if (!rua && r.prox) Cena.aquecer(r.prox.slice(0, 14));
+  if (JG.locais === 2) { r.v.forEach(v => v.manual = true); Telas.montarDuo(); } Telas.mostrar('hud'); Telas.metasJogo(1); Telas.jogo(); $('estoque').classList.remove('chama'); tut = camp && JG.fase === 0 && P.fase === 0 ? { p: 0 } : null; if (!rua && r.prox) Cena.aquecer(r.prox.slice(0, 14)); Cena.preparar();
   if (tut) passoTut('inicio'); else if (d.duelo && camp) { Telas.faixa('Duelo final!', '#e4002b'); Telas.dizer('rival', 'Só um passa daqui.', 4); } else if (camp && temChefe(d) && d.n === MUNDOS[d.m].rival) Telas.dizer('rival', 'Quem chegar primeiro leva, viu?', 5); else if (d.apagao) Telas.dizer(d.infinito ? 'sema' : 'rival', d.infinito ? 'Você manda no farol. Três buzinaços e acabou.' : 'Quando a buzina encher, apite e abra a rua. Senão a multa é pra nós dois.', 7); else if (modo === 'dupla') Telas.dizer('sema', 'Cada um tem metade dos produtos. Jogue para o outro com Passar.', 8); else if (d.clima === 'calor' && d.quer.picole) Telas.dizer('sema', 'Picolé na mão derrete quando eu abro. Pegue só o que for vender.', 5); else if (JG.locais === 2) Telas.dizer('sema', 'Na calçada a caixa enche sozinha. Encoste no carro para vender.', 7); else if (camp && JG.fase === 1) Telas.dizer('sema', 'Mudou de ideia? Clique de novo no cliente e o pedido é cancelado.', 6); else if (!camp && d.m > 0 && d.m < 7) Telas.dizer('sema', MUNDOS[d.m].novo + '.', 6);
 }
 function fecharFase() {
@@ -270,15 +275,23 @@ function pausar() { if (JG.tela !== 'dia' || JG.modo === 'online') return; JG.te
 const voltar = () => { JG.tela = 'dia'; Telas.ant = ''; Telas.mostrar('hud'); };
 
 /* ---------- laço ---------- */
+/* A rua anda em passos de 1/60 s, mas a tela pode desenhar a 120 ou 144. Na hora de desenhar, tudo que se move fica entre o passo anterior e o atual;
+   logo depois volta ao valor certo, então as regras, o rival e o online não percebem. */
+let antes = new Map(), antesDe = null; const POS = ['x', 'z'], CARRO = ['x', 'z', 'v', 'jan', 'mao'], TEMPO = ['t'], ANDA = ['s'], ABRE = ['k'];
+function lembrar(r) { antes = new Map(); antesDe = r; const g = (l, c) => { if (l) for (const o of l) antes.set(o, [c, c.map(k => o[k])]); }; for (const l of r.carros) g(l, CARRO); g(r.motos, CARRO); g(r.gente, CARRO); g(r.v, POS); g(r.chao, POS); g(r.voo, TEMPO); g(r.turma, ANDA); g(r.canc, ABRE); g(r.mar && [r.mar], ABRE); }
+function entrePassos(k, fn) {
+  const volta = []; for (const [o, [cs, vs]] of antes) for (let i = 0; i < cs.length; i++) { const c = cs[i], a = vs[i], b = o[c]; if (typeof a !== 'number' || typeof b !== 'number' || a === b || Math.abs(b - a) > 1.5) continue; volta.push(o, c, b); o[c] = a + (b - a) * k; }
+  try { fn(); } finally { for (let i = 0; i < volta.length; i += 3) volta[i][volta[i + 1]] = volta[i + 2]; }
+}
 let acum = 0, tq = 0, tE = [0, 0]; const teclas = new Set(), tk = (...k) => k.some(x => teclas.has(x)) ? 1 : 0;
 function atualizar(dt) {
   Comando.ler(dt); const r = JG.rua, anda = JG.tela !== 'pausa';
   if (anda && r) { acum = Math.min(acum + dt, PASSO * 5);
-    if (JG.tela === 'dia' && !r.remota || r.dia.vitrine) while (acum >= PASSO) { acum -= PASSO; if (r.dia.vitrine) { r.t += PASSO; r.passoFarol(PASSO); for (let i = r.agenda.length - 1; i >= 0; i--) if (r.agenda[i].t <= r.t) r.agenda.splice(i, 1)[0].fn(); r.passoCarros(PASSO); for (const e of r.ev) if (e.t === 'farol' && JG.lugar !== 'pedagio') Cena.sema.userData.luz(e.f === 'fim' ? 'verde' : e.f); r.ev.length = 0; } else { controles(PASSO); for (const c of JG.cerebros) c.passo(PASSO); r.passo(PASSO); if (r.ev.length) eventos(); if (JG.rua !== r || JG.tela !== 'dia') break; } }
+    if (JG.tela === 'dia' && !r.remota || r.dia.vitrine) while (acum >= PASSO) { acum -= PASSO; lembrar(r); if (r.dia.vitrine) { r.t += PASSO; r.passoFarol(PASSO); for (let i = r.agenda.length - 1; i >= 0; i--) if (r.agenda[i].t <= r.t) r.agenda.splice(i, 1)[0].fn(); r.passoCarros(PASSO); for (const e of r.ev) if (e.t === 'farol' && JG.lugar !== 'pedagio') Cena.sema.userData.luz(e.f === 'fim' ? 'verde' : e.f); r.ev.length = 0; } else { controles(PASSO); for (const c of JG.cerebros) c.passo(PASSO); r.passo(PASSO); if (r.ev.length) eventos(); if (JG.rua !== r || JG.tela !== 'dia') break; } }
     else if (JG.tela === 'dia' && r.remota) { acum = 0; controles(dt); r.passo(dt); if (r.ev.length) eventos(); if (r.fim && JG.tela === 'dia') fecharFase(); }
   }
   if (JG.tela === 'dia') { Telas.jogo(); if (JG.modo === 'online' && trans && !r.remota) trans.passo(dt); const S = Cena.sema.userData; if (r.fase === 'vermelho' && !r.controla && JG.lugar !== 'pedagio') { const q = Math.ceil(r.resta()); if (q !== tq && q <= 5 && q > 0) som.efeito('tique'); tq = q; S.contagem?.(q); S.cara(q <= 5 ? 'susto' : Cena.humorSema); } else { S.contagem?.(null); if (!r.dia.apagao) S.cara(JG.lugar === 'pedagio' ? 'feliz' : Cena.humorSema); } }
-  Cena.quadro(dt, anda);
+  if (JG.rua && JG.rua === antesDe && !JG.rua.remota) entrePassos(lim(acum / PASSO, 0, 1), () => Cena.quadro(dt, anda)); else Cena.quadro(dt, anda);
 }
 function controles(dt) { // teclado, direcional e "encher sozinho"
   const r = JG.rua; if (JG.locais === 2) { const pads = Comando.controles().length; if (!JG.toque || teclas.size) { if (pads < 2) r.guiar(r.v[1], tk('KeyD') - tk('KeyA'), tk('KeyS') - tk('KeyW')); if (!pads || teclas.size) r.guiar(r.v[0], tk('ArrowRight') - tk('ArrowLeft'), tk('ArrowDown') - tk('ArrowUp')); } r.v.forEach((v, i) => { if ((tE[i] -= dt) <= 0) { tE[i] = .16; if (v.naBase() && !v.anda) r.encher(v); } }); return; }
@@ -289,9 +302,9 @@ let ult = 0, soma = 0, qn = 0;
 let telaAnt = '', calma = 0, ruim = 0, bom = 0, tentou = 0;
 function folga(b) {
   if (JG.tela !== telaAnt) { telaAnt = JG.tela; calma = 2.5; soma = qn = 0; } if (calma > 0) { calma -= b; return; } if (b > .3) return; soma += b; if (++qn < 60) return; const m = soma / qn; soma = qn = 0; if (P.graf !== 'auto') return;
-  if (m > .025) { bom = 0; if (++ruim >= 2) { ruim = 0; if (Cena.nivel < Cena.NIVEIS.length - 1) { if (tentou === 1) tentou = 2; Cena.graduar(Cena.nivel + (m > .045 ? 2 : 1)); calma = 1; } } } else { ruim = 0; if (m < .0185 && Cena.nivel > 0 && tentou < 2 && ++bom > 20) { bom = 0; tentou = 1; Cena.graduar(Cena.nivel - 1); calma = 1; } }
+  if (m > .021) { bom = 0; if (++ruim >= 2) { ruim = 0; if (Cena.nivel < Cena.NIVEIS.length - 1) { if (tentou === 1) tentou = 2; Cena.graduar(Cena.nivel + (m > .045 ? 2 : 1)); calma = 1; } } } else { ruim = 0; if (m < .0185 && Cena.nivel > 0 && tentou < 2 && ++bom > 20) { bom = 0; tentou = 1; Cena.graduar(Cena.nivel - 1); calma = 1; } }
 }
-function quadro(ag) { requestAnimationFrame(quadro); if (window.PARADO) return; const b = (ag - ult) / 1000; ult = ag; folga(b); atualizar(Math.min(.05, Math.max(.001, b))); Cena.desenhar(); }
+function quadro(ag) { requestAnimationFrame(quadro); if (window.PARADO) return; const b = (ag - ult) / 1000; ult = ag; folga(b); atualizar(Math.min(.05, Math.max(.001, b))); if (!Cena.preparando()) Cena.desenhar(); }
 
 /* online, a rua não pode parar porque o anfitrião trocou de aba no computador */
 setInterval(() => { if (document.hidden && !window.PARADO && JG.modo === 'online' && JG.tela === 'dia') for (let i = 0; i < 60 && JG.tela === 'dia'; i++) atualizar(1 / 60); }, 1000);
@@ -321,7 +334,7 @@ addEventListener('keydown', e => {
   else { const v = JG.eu(), n = HAB_TECLAS.indexOf(e.code); if (/^(Digit|Numpad)[1-9]$/.test(e.code)) { const b = $('estoque').children[+e.code.slice(-1) - 1]; if (b) erro(r.pegar(v, b.dataset.k)); } else if (e.code === 'Space') erro(r.gritar(v)); else if (e.code === 'KeyC') { r.cancelar(v); som.efeito('cancela'); } else if (e.code === 'KeyV') $('bCam').click(); else if (e.code === 'Tab') { if (r.modo === 'dupla') erro(r.passar(v)); } else if (e.code === 'Enter') r.apitar(v); else if (n >= 0) usa(v, n); }
   if (e.code === 'Escape' || e.code === 'KeyP' && JG.locais === 1) pausar();
 });
-addEventListener('keyup', e => teclas.delete(e.code)); addEventListener('contextmenu', e => e.preventDefault()); addEventListener('resize', () => { if (!Cena.ren) return; const a = Cena.W > Cena.H; Cena.medir(); if (JG.tela === 'menu' && a !== Cena.W > Cena.H) irMenu(); }); addEventListener('blur', () => { teclas.clear(); pausar(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { pausar(); if (JG.modo !== 'online') som.ctx && som.ctx.suspend(); } else som.ctx && som.ctx.resume(); });
+addEventListener('keyup', e => teclas.delete(e.code)); addEventListener('contextmenu', e => e.preventDefault()); addEventListener('resize', () => { if (!Cena.ren) return; const a = Cena.W > Cena.H; Cena.medir(); if (JG.tela === 'menu' && a !== Cena.W > Cena.H) irMenu(); }); addEventListener('blur', () => { teclas.clear(); pausar(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { pausar(); if (JG.modo !== 'online') { som.ctx && som.ctx.suspend(); som.dormir(true); } } else { som.ctx && som.ctx.resume(); som.dormir(false); } });
 const botaoSom = () => { $('mudo').toggleAttribute('hidden', P.som); $('ondas').toggleAttribute('hidden', !P.som); };
 $('bSom').onclick = () => { P.som = som.alternar(); salvar(); botaoSom(); }; const jaNoToque = (el, fn) => { el.addEventListener('pointerdown', e => { e.preventDefault(); fn(); }); el.onclick = e => { if (!e.detail) fn(); }; }; /* com um dedo no direcional o navegador não manda click do outro */ jaNoToque($('bPausa'), pausar); jaNoToque($('bCam'), () => { if (JG.tela !== 'dia') return; Cena.perto = !Cena.perto; som.efeito('toque'); }); $('bVolta').onclick = voltar; $('bRefaz').onclick = () => JG.modo === 'infinito' ? semFim() : abrirFase(JG.fase); $('bPSom').onclick = () => { $('bSom').click(); $('bPSom').textContent = _(P.som ? 'Desligar o som' : 'Ligar o som'); }; $('bPOpc').onclick = () => Telas.opcoes(() => { JG.tela = 'pausa'; Telas.mostrar('hud', 'pausa'); });
 const botao = (id, fn, ef = 'papel') => { $(id).onclick = () => { som.efeito(ef); fn(); }; };
@@ -331,7 +344,7 @@ $('bSair').onclick = () => JG.modo === 'campanha' ? (estornar(), mapa()) : irMen
 /* ---------- começo ---------- */
 async function comecarJogo(d) {
   carregar(d); som.ligado = P.som; botaoSom(); try { await Promise.all([document.fonts.load('40px Knewave'), document.fonts.load('800 20px "Barlow Condensed"')]); } catch (e) {} await new Promise(r => setTimeout(r, 60));
-  try { for (const k of ORDEM) JG.icone[k] = Modelos.icone(k, 160); Cena.montar(); Cena.medir(); irMenu(); Cena.camera(99); atualizar(1 / 60); Cena.desenhar(); $('carga').style.opacity = 0; setTimeout(() => $('carga').remove(), 520); window.PRONTO = true; requestAnimationFrame(quadro); }
+  try { for (const k of ORDEM) JG.icone[k] = Modelos.icone(k, 160); Cena.montar(); Cena.medir(); irMenu(); Cena.camera(99); atualizar(1 / 60); Cena.estrear(); Cena.desenhar(); $('carga').style.opacity = 0; setTimeout(() => $('carga').remove(), 520); window.PRONTO = true; if (!window.PARADO) Telas.estrear(); requestAnimationFrame(quadro); }
   catch (e) { console.error(e); $('carga').querySelector('p').textContent = _('Este navegador está sem gráficos 3D. Ative a aceleração de hardware ou abra em outro navegador.'); }
 }
 window.JOGO = { JG, Cena, Telas, som, get P() { return P; }, set P(v) { P = v; }, atualizar, irMenu, abrirFase, comecar, novaCampanha, loja, final, semFim, rapida, doisJogadores, saguao, salvar, converter, mapa, continuar, campanhas, estornar, vestiario, META_DUPLA, metades, conquista, Comando, iniciarRodada, novaPartida, entreRodadas, vitrine, elenco, montarRua, fecharFase, abrirFesta, FESTAS };

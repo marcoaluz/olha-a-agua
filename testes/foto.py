@@ -5,7 +5,7 @@ class Q(http.server.SimpleHTTPRequestHandler):
 async def main(pag,sai,w,h,js):
     srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=__import__('os').path.dirname(__import__('os').path.dirname(__import__('os').path.abspath(__file__)))));threading.Thread(target=srv.serve_forever,daemon=True).start()
     async with async_playwright() as p:
-        b=await p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
+        b=await p.chromium.launch(channel='chrome',args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist'])
         pg=await b.new_page(viewport={'width':w,'height':h})
         pg.on('console',lambda m:print('CONSOLE',m.type,m.text[:400]) if m.type in('error','warning') and 'GPU stall' not in m.text and '404' not in m.text else None);pg.on('pageerror',lambda e:print('ERRO',str(e.stack)[:900]))
         await pg.goto(f'http://127.0.0.1:{srv.server_port}/{pag}');await pg.wait_for_function('window.PRONTO===true',timeout=90000)

@@ -10,7 +10,7 @@ const Cena = {
   vivos: new Map(), piscina: {}, bal: new Map(), motoAviso: new Map(), papel: [], aux: new THREE.Object3D(), elenco: {}, coisas: new Map(), cargaAnt: ['', ''],
 
   montar() {
-    this.ren = new THREE.WebGLRenderer({ canvas: $('tela'), antialias: true, powerPreference: 'high-performance' }); this.cena = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(34, 1, .5, 240);
+    this.ren = new THREE.WebGLRenderer({ canvas: $('tela'), antialias: true, powerPreference: 'high-performance' }); this.ren.debug.checkShaderErrors = !!window.PARADO; /* conferir erro a cada efeito trava a tela; só nos testes */ this.cena = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(34, 1, .5, 240);
     let placa = ''; try { const g = this.ren.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); placa = x ? String(g.getParameter(x.UNMASKED_RENDERER_WEBGL)) : ''; } catch (e) {}
     const pequena = Math.min(screen.width, screen.height) < 500, semPlaca = /swiftshader|llvmpipe|basic render|software/i.test(placa), leve = P.graf === 'leve' || P.graf !== 'alta' && (pequena || semPlaca); this.leve = leve; this.cen = new Cenario(this.cena, this.ren, { qualidade: leve ? 'leve' : 'alta' }); { const c = this.cen, ap = c.aplicar; c.aplicar = (...a) => { const r = ap.apply(c, a); this.tempera(); return r; }; c.aplicar(); } this.sombraCheia = Math.min(leve ? 1536 : 3072, this.ren.capabilities.maxTextureSize); this.cen.luzDia.shadow.mapSize.set(this.sombraCheia, this.sombraCheia); if (P.graf === 'leve') this.graduar(3); this.cen.aoRelampago = () => { som.efeito('trovao'); if (JG.tela === 'dia') this.tremor = Math.max(this.tremor, .5); };
     const poe = (o, x, z, ry = 0) => { o.position.set(x, 0, z); o.rotation.y = ry; this.cena.add(o); return o; };
@@ -71,10 +71,20 @@ const Cena = {
   },
   /* nitidez: desenha maior que a tela e reduz, para a borda sair lisa. O nível desce um degrau por vez quando o aparelho não acompanha */
   NIVEIS: [[1, 2], [.86, 2], [.74, 2], [.74, 1], [.6, 1], [.5, 0]], nivel: 0,
-  nitidez() { const d = devicePixelRatio || 1, W = innerWidth, H = innerHeight, alvo = Math.min(2, this.leve ? Math.max(1.25, d) : Math.max(1.7, d)), teto = Math.sqrt((this.leve ? 3.2e6 : 6e6) / (W * H)); return Math.max(.7, Math.min(alvo, teto) * this.NIVEIS[this.nivel][0] * this.escala); },
+  nitidez() { const d = devicePixelRatio || 1, W = innerWidth, H = innerHeight, alvo = Math.min(2, this.leve ? Math.max(1.25, d) : Math.max(1.7, d)), teto = Math.sqrt((this.leve ? 3.2e6 : P.graf === 'alta' ? 8.6e6 : 6e6) / (W * H)); /* no Máximo, uma tela 4K fica inteira */ return Math.max(.7, Math.min(alvo, teto) * this.NIVEIS[this.nivel][0] * this.escala); },
   graduar(n) { n = lim(n, 0, this.NIVEIS.length - 1); if (n === this.nivel) return; const a = this.NIVEIS[this.nivel][1], b = this.NIVEIS[n][1]; this.nivel = n; if (a !== b) { const s = this.cen.luzDia; s.castShadow = b > 0; const m = b === 2 ? this.sombraCheia : 1024; if (s.shadow.mapSize.x !== m) { s.shadow.mapSize.set(m, m); if (s.shadow.map) { s.shadow.map.dispose(); s.shadow.map = null; } } } this.medir(); },
   medir() { this.W = innerWidth; this.H = innerHeight; this.deit = this.W >= 640 && this.W > this.H * 1.2; document.body.classList.toggle('deit', this.deit); document.body.classList.toggle('baixa', this.deit && this.H < 520); this.encaixe = 0; this.ren.setPixelRatio(this.nitidez()); this.ren.setSize(this.W, this.H, false); this.tinta.uniforms.uRes.value.set(this.W, this.H); this.cam.aspect = this.W / this.H; this.cam.updateProjectionMatrix(); },
   desenhar() { this.ren.render(this.cena, this.cam); },
+  /* ainda na tela de carga: desenha uma vez tudo que costuma nascer no meio da fase, porque a placa de vídeo só termina o serviço no primeiro desenho */
+  estrear() {
+    const volta = [], some = [], mostra = o => o && o.traverse(x => { volta.push([x, x.visible, x.frustumCulled]); x.visible = true; x.frustumCulled = false; }), novo = o => { o.position.set(0, -40, -10); this.cena.add(o); some.push(o); o.traverse(x => { x.frustumCulled = false; }); }; this.mundo(.001);
+    for (const o of [this.confete, ...this.trilha, this.alvoAro, ...this.pe, ...this.bolha, this.onda, this.raia, this.sombraC, this.halo]) mostra(o); const inst = [this.confete, ...this.trilha], n = inst.map(o => o.count); inst.forEach(o => o.count = 1);
+    try { for (const k of ORDEM) novo(Modelos.produto(k)); novo(Modelos.caixote()); novo(Modelos.casca()); novo(Modelos.poca()); for (const t of ['feira', 'torcida']) novo(Modelos.pedestre(0, t)); for (const t of ['moto', 'onibus', 'suv']) novo(Modelos.carro(t, 1)); this.contorno(this.pess[0], true); this.desenhar(); } catch (e) { console.error('estrear', e); }
+    inst.forEach((o, i) => o.count = n[i]); for (const [o, v, f] of volta) { o.visible = v; o.frustumCulled = f; } for (const o of some) this.cena.remove(o); this.contorno(this.pess[0], false);
+  },
+  /* monta os efeitos da placa de vídeo em segundo plano, inclusive do que ainda está escondido, para nada travar quando aparecer. segura: lugar novo, a tela espera pronta (no máximo 2,5 s) com a imagem anterior */
+  prepT: 0, prepN: 0, preparando() { return performance.now() < this.prepT; },
+  preparar(segura) { const n = ++this.prepN; if (segura) this.prepT = performance.now() + 2500; try { this.ren.compileAsync(this.cena, this.cam).then(() => { if (n === this.prepN) this.prepT = 0; }); } catch (e) { this.prepT = 0; } },
   chuva(x, y, z, n, f = 1) { if (CALMO) n = Math.min(n, 6); for (let i = 0; i < n && this.papel.length < 200; i++) this.papel.push({ x, y, z, vx: (Math.random() - .5) * 5 * f, vy: (3 + Math.random() * 4) * f, vz: (Math.random() - .5) * 5 * f, a: Math.random() * 6, v: 1.1 + Math.random() * .8 }); },
 
   /* ---------- quem está em cena ---------- */
@@ -161,7 +171,9 @@ const Cena = {
     for (let i = 0; i < 2; i++) { const v = r && JG.tela === 'dia' && r.v[i], h = v ? (v.leve > 0 ? 'mao' : v.pique ? 'pique' : v.lento ? 'chiclete' : v.simp ? 'simpatia' : '') : ''; let e = this['efe' + i]; if (!e) { e = this['efe' + i] = document.createElement('div'); e.className = 'efe'; e.append(document.createElement('img')); $('baloes').append(e); } e.hidden = !h; if (h) { if (e._h !== h) { e._h = h; e.firstChild.src = JG.ic(h); } const [x, y] = this.naTela(v.x, 2.7, v.z); e.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; } }
   },
   avisoMoto(m) { const b = document.createElement('button'); b.className = 'mt'; b.textContent = _('Moto!'); b.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); JG.rua.tocarMoto(JG.eu(), m); som.efeito('toque'); }); $('baloes').append(b); this.motoAviso.set(m, b); },
-  pop(x, y, z, txt, cls = '') { const [a, b] = this.naTela(x, y, z), d = document.createElement('div'); d.className = 'pop ' + cls; d.style.transform = `translate3d(${lim(a, 60, this.W - 60)}px,${lim(b, 90, this.H - 60)}px,0)`; const s = document.createElement('span'); s.textContent = _(txt); d.append(s); $('baloes').append(d); setTimeout(() => d.remove(), 1150); },
+  /* dois avisos no mesmo ponto não se cobrem: o mais novo sobe uma linha */
+  pops: [],
+  pop(x, y, z, txt, cls = '') { let [a, b] = this.naTela(x, y, z); const ag = performance.now(); this.pops = this.pops.filter(q => ag - q.t < 700); for (let i = 0; i < 3 && this.pops.some(q => Math.abs(q.a - a) < 120 && Math.abs(q.b - b) < 30); i++) b -= 32; this.pops.push({ a, b, t: ag }); const d = document.createElement('div'); d.className = 'pop ' + cls; d.style.transform = `translate3d(${lim(a, 60, this.W - 60)}px,${lim(b, 90, this.H - 60)}px,0)`; const s = document.createElement('span'); s.textContent = _(txt); d.append(s); $('baloes').append(d); setTimeout(() => d.remove(), 1150); },
   limpar() { for (const a of this.avisos.values()) a.el.remove(); this.avisos.clear(); for (const id of [...this.vivos.keys()]) this.guardar(id); for (const b of this.bal.values()) b.remove(); this.bal.clear(); for (const b of this.motoAviso.values()) b.remove(); this.motoAviso.clear(); for (const g of this.coisas.values()) this.cena.remove(g); this.coisas.clear(); this.cargaAnt = ['-', '-']; this.arrasto = 0; },
 
   quadro(dt, anda = true) {
@@ -170,6 +182,6 @@ const Cena = {
     const e = r && JG.tela === 'dia' && JG.eu(), al = e && e.rota.length && e.acao && e.acao.p ? e.rota[e.rota.length - 1] : null; this.alvoAro.visible = !!al; if (al) { this.alvoAro.position.set(al.x, .05, al.z); const s = 1 + Math.sin(this.t * 8) * .1; this.alvoAro.scale.set(s, 1, s); }
     if (this.ondaT > 0) { this.ondaT -= dt; const s = 1 + (1 - this.ondaT / .5) * 8; this.onda.visible = this.ondaT > 0; this.onda.scale.set(s, 1, s); this.onda.material.opacity = Math.max(0, this.ondaT * 1.7); }
     const P = this.papel; for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.v -= dt; p.vy -= 9 * dt; p.vx *= .985; p.vz *= .985; p.x += p.vx * dt; p.y = Math.max(.04, p.y + p.vy * dt); p.z += p.vz * dt; p.a += dt * 9; if (p.v <= 0) P.splice(i, 1); } P.forEach((p, i) => { aux.position.set(p.x, p.y, p.z); aux.rotation.set(p.a, p.a * .7, p.a * .4); aux.scale.setScalar(Math.min(1, p.v * 2.4)); aux.updateMatrix(); this.confete.setMatrixAt(i, aux.matrix); }); this.confete.count = P.length; this.confete.instanceMatrix.needsUpdate = true;
-    let mov = 0; if (r) for (const f of r.carros) for (const c of f) mov += c.v; som.rua(Math.min(1, mov / 60), r && (r.dia.clima === 'chuva' || r.dia.clima === 'temporal') ? 1 : 0, JG.lugar === 'orla' ? 1 : 0); this.baloes();
+    let mov = 0; if (r) for (const f of r.carros) for (const c of f) mov += c.v; som.rua(Math.min(1, mov / 60), r ? { chuva: 1, temporal: 2 }[r.dia.clima] || 0 : 0, JG.lugar, this.hora > .7); this.baloes();
   },
 };

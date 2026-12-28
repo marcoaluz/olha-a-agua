@@ -1,10 +1,10 @@
-# Vozes e músicas para gravar
+# Vozes, músicas e ambiente para gravar
 
 O jogo já toca com som sintetizado. Cada MP3 gravado entra no lugar do sintetizado, então dá para fazer aos poucos.
 
 1. No ElevenLabs, escolha ou crie uma voz para cada personagem e copie o ID de cada uma para `ferramentas/vozes.json`.
-2. Defina a chave na variável `ELEVENLABS_API_KEY`. Não escreva a chave em nenhum arquivo.
-3. Rode `node ferramentas/gravar.mjs` para ver o que falta e quantos caracteres vai usar. Depois `--vozes` e `--musicas`.
+2. Deixe a chave `ELEVENLABS_API_KEY` só no `.env` da raiz, que não vai para o git nem para o programa de Windows.
+3. Rode `node --env-file=.env ferramentas/gravar.mjs` para ver o que falta e quantos caracteres vai usar. Depois `--vozes`, `--musicas` ou `--ambiente`.
 
 O programa grava só o que falta e registra sozinho em `js/gravacoes.js`. Para refazer um som, apague o MP3 e rode de novo. Confira no seu plano se o uso comercial está liberado antes de lançar.
 
@@ -68,5 +68,20 @@ Arquivo: `musica/<nome>.mp3`, cerca de 90 segundos, sem voz.
 | ladeira | Baroque colonial town mood with flute, seven-string guitar and gentle ciranda percussion, 92 BPM, nostalgic. |
 | duelo | Tense fast samba in a minor key with driving percussion, low brass and cuica stabs, 130 BPM, final boss duel. |
 | festa | Triumphant carnival samba-enredo with full brass, drums and whistles, 120 BPM, grand opening celebration. |
+
+## Ambiente: 10
+Arquivo: `ambiente/<nome>.mp3`. Os textos e o volume de cada um ficam em `AMBIENTES`, em `ferramentas/roteiro.mjs`. Os fundos têm 30 segundos e se repetem com o fim misturado ao começo; os dois trovões têm 6 segundos e tocam uma vez. Custo: 40 créditos por segundo pela tabela, 10.080 no total. O campo `ganho` sobe o MP3 em passos de 1,5 dB. Sem gravação, o jogo usa a versão sintetizada.
+
+| Nome | O que se ouve |
+|---|---|
+| avenida | Trânsito distante e passarinho |
+| orla | Mar e gaivota |
+| centro | Bonde e gente passando |
+| feira | Vozes de feira, sem palavra que se entenda |
+| pedagio | Caminhões |
+| estadio | Torcida ao longe |
+| ladeira | Sino e brisa |
+| chuva | Chuva na calçada, por cima do lugar |
+| trovao1, trovao2 | Trovão |
 
 As conversas da história não têm voz gravada, por decisão do escopo: só o resmungo sintetizado.
