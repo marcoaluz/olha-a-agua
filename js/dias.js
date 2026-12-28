@@ -20,7 +20,7 @@ const ORDEM = Object.keys(ITENS);
 
 /* ---------- elenco: qualquer um pode ser você ou o rival ---------- */
 const ELENCO_JOGO = {
-  dinho:  { nome: 'Dinho', g: 'm', cor: '#1c74e0', idade: 24, dom: 'Faz de tudo', txt: 'Vender em sequência rende 60% mais bônus. Corre 3% mais.', fx: j => { j.embalo *= 1.6; j.vel *= 1.03; } },
+  dinho:  { nome: 'Dinho', g: 'm', cor: '#1c74e0', idade: 24, dom: 'Faz de tudo', txt: 'Vender em sequência rende 15% mais bônus. Corre 7% mais.', fx: j => { j.embalo *= 1.15; j.vel *= 1.07; } },
   keila:  { nome: 'Keila', g: 'f', cor: '#e4002b', idade: 26, dom: 'Mão rápida', txt: 'Atende 28% mais rápido. Corre 3% mais.', fx: j => { j.serve *= .72; j.vel *= 1.03; } },
   nanda:  { nome: 'Nanda', g: 'f', cor: '#7a4be0', idade: 19, dom: 'Pé ligeiro', txt: 'Corre 18% mais, mas carrega 1 produto a menos.', fx: j => { j.vel *= 1.18; j.cap -= 1; } },
   bira:   { nome: 'Seu Bira', g: 'm', cor: '#0a8f4d', idade: 62, dom: 'Boa prosa', txt: 'Freguês espera 25% mais e dá mais gorjeta. Corre 6% menos.', fx: j => { j.pac *= 1.25; j.gorjeta += .15; j.vel *= .94; } },
@@ -29,6 +29,20 @@ const ELENCO_JOGO = {
   julia:  { nome: 'Júlia', g: 'f', cor: '#0d8c9c', idade: 21, dom: 'Boa de conta', txt: 'Vende tudo 5% mais caro e compra roupa 10% mais barato.', fx: j => { j.mult *= 1.055; j.desconto *= .9; } },
   leo:    { nome: 'Léo', g: 'm', cor: '#6f9a12', idade: 22, dom: 'Levanta rápido', txt: 'Caiu, levanta na metade do tempo. Corre 5% mais.', fx: j => { j.folego *= .5; j.vel *= 1.05; } },
 };
+
+/* ---------- especial: cada personagem tem o seu. Enche com o tempo e com vendas, avisa 1,5 segundo no chão e atordoa quem ficou no círculo.
+   O tempo do atordoamento é igual para todos; muda o jeito (fx, desenhado em efeitos.js) e o bônus de quem usou (rua.js, bonus) ---------- */
+const ESPECIAL = {
+  dinho:  { fx: 'gelo',  nome: 'Água gelada', txt: 'Congela quem estiver perto e puxa 1 produto do isopor para a sua caixa.', diz: 'Congelou!' },
+  keila:  { fx: 'raio',  nome: 'Mão elétrica', txt: 'Dá um choque em quem estiver perto. Suas próximas 3 vendas saem na hora.', diz: 'Choque!' },
+  nanda:  { fx: 'vento', nome: 'Pé de vento', txt: 'Um redemoinho roda quem estiver perto. Você dispara por um instante.', diz: 'Rodou!' },
+  bira:   { fx: 'sono',  nome: 'Conversa mole', txt: 'Quem estiver perto cai no sono. Suas próximas 2 vendas valem 25% mais.', diz: 'Dormiu!' },
+  cleide: { fx: 'chinelo', nome: 'Chinelada', txt: 'Um chinelo gigante achata quem estiver perto. Você fica protegida da próxima batida e vende uma 20% mais caro.', diz: 'Achatou!' },
+  zeca:   { fx: 'som',   nome: 'Som na caixa', txt: 'Quem estiver perto não para de dançar. A música chama 2 clientes a mais.', diz: 'Dançou!' },
+  julia:  { fx: 'conta', nome: 'Conta de cabeça', txt: 'Embaralha quem estiver perto com números. Suas próximas 2 vendas valem 15% mais.', diz: 'Deu nó!' },
+  leo:    { fx: 'bola',  nome: 'Bolada', txt: 'Chuta uma bola em quem estiver perto. Você ganha 1 de embalo.', diz: 'Bolada!' },
+};
+const ESP = { raio: 6, aviso: 1.5, dura: 1.7, tempo: 55, venda: .09, tombo: .12 }, STUNS = Object.values(ESPECIAL).map(e => e.fx);
 
 /* ---------- roupas e equipamentos: cada nível muda o visual e o jogo ---------- */
 const EQUIP = {
@@ -291,4 +305,4 @@ const CONQUISTAS = [
   { id: 'festa', nome: 'Rei da festa', txt: 'Ganhe três estrelas numa festa.', ic: 'estrela' },
   { id: 'casca', nome: 'Casca-grossa', txt: 'Termine a campanha com o rival no mais difícil.', ic: 'banana' },
 ];
-if (typeof module !== 'undefined') module.exports = { ITENS, ORDEM, ELENCO_JOGO, EQUIP, SLOTS, HABIL, HABS, MELHORIAS, VISUAL0, montarJogador, BASE_CARROS, DIAS, MUNDOS, FASES, FASE_DE, chefeDe, golpeDe, GOLPES, GOLPE_DE, NIVEL_CHEFE, temChefe, verbaDe, PISO, rivalCompra, vestirChefe, precoPeca, precoHab, quantoLevar, nomePeca, CONQUISTAS, reds, clientesPorFase, META_DUPLA, metades, diaDaRodada, FESTAS, FESTA_ABRE, faseN, verEstrela, contaEstrelas, estrelasDoMundo, TOTAL_ESTRELAS, DESAFIOS };
+if (typeof module !== 'undefined') module.exports = { ITENS, ORDEM, ELENCO_JOGO, ESPECIAL, ESP, STUNS, EQUIP, SLOTS, HABIL, HABS, MELHORIAS, VISUAL0, montarJogador, BASE_CARROS, DIAS, MUNDOS, FASES, FASE_DE, chefeDe, golpeDe, GOLPES, GOLPE_DE, NIVEL_CHEFE, temChefe, verbaDe, PISO, rivalCompra, vestirChefe, precoPeca, precoHab, quantoLevar, nomePeca, CONQUISTAS, reds, clientesPorFase, META_DUPLA, metades, diaDaRodada, FESTAS, FESTA_ABRE, faseN, verEstrela, contaEstrelas, estrelasDoMundo, TOTAL_ESTRELAS, DESAFIOS };

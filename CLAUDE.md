@@ -17,6 +17,7 @@ Jogo em 3D para PC, que também roda no navegador. O jogador vende num farol bra
 | `js/rua.js` | Regras: trânsito, farol, pedidos, motos, novidades de cada lugar, golpes de chefe, passar mercadoria. Não desenha. |
 | `js/cerebro.js` | Inteligência do rival. Nível de 0 a 1; usa os mesmos comandos do jogador e sabe fugir de onda e de golpe. |
 | `js/rede.js` | Online: o anfitrião roda a rua e manda um retrato 15 vezes por segundo. |
+| `js/efeitos.js` | O especial de cada personagem na tela: círculo de aviso no chão e os 8 atordoamentos (`FAZ`, `POSE`, `COR`), um por personagem. |
 | `js/cena.js` | Three.js: câmera, luz, balões, efeitos, quem está em cena. |
 | `js/telas.js` | Menus, mapa, campanhas guardadas, escolha, depósito, camelódromo, balanço, conversa, painel do jogo. |
 | `js/comando.js` | Teclado e controle no jogo e nos menus; nomes das teclas e botões na tela. |
@@ -37,6 +38,7 @@ Jogo em 3D para PC, que também roda no navegador. O jogador vende num farol bra
 - O sinal aparece em três lugares ao mesmo tempo: a faixa "Fechou! Vende!", a moldura colorida da tela (`#sinal`) e o texto ao lado do número. A moto buzina ao entrar e de novo enquanto vem.
 - O que o jogador escolhe aparece na rua (`Cena.ajudas`): Seu Semá com a xícara (`sema.userData.cafe`), placas pintadas, o sobrinho Joca no isopor e a habilidade em uso girando em volta de quem usa. `montarJogador` guarda os jeitinhos em `j.tem`.
 - Ninguém fala palavra de verdade: `som.papo(texto, altura)` inventa as sílabas e usa o texto só para o ritmo.
+- Cada personagem tem um especial (`ESPECIAL` e `ESP` em `dias.js`; `especial`, `passoEspecial` e `bonus` em `rua.js`). Enche com o tempo no vermelho e com vendas, avisa 1,5 segundo com um círculo de 6 m e atordoa o rival que ficou dentro. Saída: sair do círculo, figa ou derrubar quem está usando. O tempo do atordoamento é igual para todos; mudam o desenho (`v.stun`) e o bônus. Em dupla só vale o bônus. Tecla X (de dois: X e M), RT no controle, letra `k` no online.
 - Encostado num carro, a pessoa está segura de moto, onda, torcida e patins.
 - Se o jogador escolhe um chefe, o Dinho assume o mundo dele e copia o golpe do mundo anterior.
 - Cada fase tem três estrelas: dinheiro (ou vencer o duelo), desafio do dia e capricho (ou vencer o rival). `P.estrelas[i]` guarda quais foram ganhas (bits 1, 2 e 4) e estrela ganha não se perde. Um jogador médio faz umas 87 das 135; um bom, umas 107.

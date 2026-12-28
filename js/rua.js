@@ -16,7 +16,7 @@ function sorte(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.
 
 class Vendedor {
   constructor(i, j) {
-    Object.assign(this, { i, quem: j.quem, j, base: BASES[i], x: BASES[i].x, z: BASES[i].z, fila: [], acao: null, rota: [], est: 'parado', t: 0, max: 1, dir: 0, anda: 0, buz: 0, espera: 0, seq: 0, seqT: 0, gritos: j.gritos, usos: {}, pique: 0, lento: 0, figa: 0, simp: 0, imune: 0, leve: 0, raca: 0, arr: 0, livreT: 0, passaT: 0,
+    Object.assign(this, { i, quem: j.quem, j, base: BASES[i], x: BASES[i].x, z: BASES[i].z, fila: [], acao: null, rota: [], est: 'parado', t: 0, max: 1, dir: 0, anda: 0, buz: 0, espera: 0, seq: 0, seqT: 0, gritos: j.gritos, usos: {}, pique: 0, lento: 0, figa: 0, simp: 0, imune: 0, leve: 0, raca: 0, arr: 0, livreT: 0, passaT: 0, esp: 0, espT: 0, stun: '', conta: 0,
       stick: { x: 0, z: 0 }, manual: false, mexeu: 9, perto: 0, tot: { vendas: 0, fat: 0, gorj: 0, embalo: 0, por: {}, verde: 0, roubos: 0, tombos: 0, passes: 0, esc: 0, tipo: {}, gol: 0, ouro: 0, gritou: 0 } }); this.recarrega();
   }
   recarrega() { this.gritos = this.j.gritos; for (const h in this.j.hab) this.usos[h] = this.j.hab[h]; }
@@ -193,7 +193,7 @@ class Rua {
   largar(v) { const a = v.acao; if (a && a.p && a.p.est === 'atende' && a.p.por === v.i) a.p.est = a.p.t > 0 ? 'espera' : 'foi'; v.acao = null; v.rota = []; }
   tontear(v, s, derruba, est = 'tonto') {
     if (v.raca > 0) { v.pique = 4; v.imune = 1; this.diz('raca', { i: v.i, x: v.x, z: v.z }); return; }
-    this.largar(v); v.est = est; v.t = s * v.j.folego; v.imune = v.t + .8; v.seq = 0; v.tot.tombos += derruba ? 1 : 0;
+    this.largar(v); v.stun = ''; v.esp = Math.min(1, v.esp + ESP.tombo); v.est = est; v.t = s * v.j.folego; v.imune = v.t + .8; v.seq = 0; v.tot.tombos += derruba ? 1 : 0;
     const j = v.j; if (derruba && !j.firme && j.mao.length) { const i = Math.floor(this.r() * j.mao.length), q = j.mao.splice(i, 1)[0]; this.diz('caiu', { item: q, x: v.x, z: v.z, i: v.i }); if (this.dia.ladeira) this.chao.push({ id: this.id++, tipo: 'solto', item: q, x: v.x, z: v.z, vz: .6, idade: 0, de: v.i, dono: -1, t: 30 }); }
   }
 
@@ -226,9 +226,9 @@ class Rua {
 
   /* ---------- vendedores ---------- */
   passoVendedor(v, dt) {
-    v.buz = Math.max(0, v.buz - dt); v.anda = 0; for (const k of ['pique', 'lento', 'figa', 'simp', 'imune', 'raca', 'livreT', 'passaT']) v[k] = Math.max(0, v[k] - dt); v.seqT = Math.max(0, v.seqT - dt); if (v.seqT <= 0) v.seq = 0;
+    v.buz = Math.max(0, v.buz - dt); v.anda = 0; if (this.fase === 'vermelho') v.esp = Math.min(1, v.esp + dt / ESP.tempo); if (v.espT > 0) this.passoEspecial(v, dt); for (const k of ['pique', 'lento', 'figa', 'simp', 'imune', 'raca', 'livreT', 'passaT']) v[k] = Math.max(0, v[k] - dt); v.seqT = Math.max(0, v.seqT - dt); if (v.seqT <= 0) v.seq = 0;
     for (const c of this.chao) if (c.tipo !== 'solto' && c.dono !== v.i && !c.usada && Math.hypot(c.x - v.x, c.z - v.z) < (c.tipo === 'banana' ? .62 : 1.35)) { if (c.tipo === 'chiclete') { if (v.imune <= 0) v.lento = Math.max(v.lento, 1.2); } else { c.usada = true; if (!this.protege(v)) { this.tontear(v, 2.1, true, 'escorrega'); this.diz('escorregou', { i: v.i, x: v.x, z: v.z }); const d = this.v[c.dono]; if (d) d.tot.roubos++; } } }
-    if (v.est === 'tonto' || v.est === 'escorrega') { v.t -= dt; if (v.t <= 0) { v.est = 'parado'; v.rota = []; } return; }
+    if (v.est === 'tonto' || v.est === 'escorrega') { v.t -= dt; if (v.t <= 0) { v.est = 'parado'; v.rota = []; v.stun = ''; } return; }
     if (v.est === 'empurra') { const nx = v.x + v.emp.x * dt, nz = v.z + v.emp.z * dt; if (!this.ocupado(nx, nz)) { v.x = nx; v.z = nz; } v.t -= dt; if (v.t <= 0) { v.est = 'parado'; v.rota = []; } return; }
     if (v.est === 'rasante') return;
     if (v.est === 'pega') { v.t -= dt; if (v.t <= 0) v.est = 'parado'; return; }
@@ -282,7 +282,7 @@ class Rua {
     p.est = 'feito'; c.humor = 'feliz'; const T = v.tot, j = v.j, k = j.mao.indexOf(p.item); if (k >= 0) j.mao.splice(k, 1);
     v.seq = v.seqT > 0 ? v.seq + 1 : 1; v.seqT = 6.5; T.embalo = Math.max(T.embalo, v.seq);
     let valor = p.paga * j.mult * (1 + .06 * j.embalo * Math.min(7, v.seq - 1)); const rapido = p.t / p.max > .45, verde = this.fase === 'verde' || this.fase === 'fim';
-    let gor = rapido ? valor * j.gorjeta : 0; if (verde) { valor *= j.noVerde; T.verde++; } valor = Math.max(1, Math.round(valor)); gor = Math.round(gor); T.gorj += gor; T.fat += valor + gor; T.vendas++; T.por[p.item] = (T.por[p.item] || 0) + 1; T.tipo[c.tipo] = (T.tipo[c.tipo] || 0) + 1; if (p.gol) T.gol++; if (p.ouro) T.ouro++;
+    if (v.conta > 0) { v.conta--; valor *= { bira: 1.25, julia: 1.15 }[v.quem] || 1.2; } v.esp = Math.min(1, v.esp + ESP.venda); let gor = rapido ? valor * j.gorjeta : 0; if (verde) { valor *= j.noVerde; T.verde++; } valor = Math.max(1, Math.round(valor)); gor = Math.round(gor); T.gorj += gor; T.fat += valor + gor; T.vendas++; T.por[p.item] = (T.por[p.item] || 0) + 1; T.tipo[c.tipo] = (T.tipo[c.tipo] || 0) + 1; if (p.gol) T.gol++; if (p.ouro) T.ouro++;
     { const g = this.golpe; if (g && g.tipo === 'prosa') { if (v.i !== g.i && !g.al.includes(p) && ++g.n >= 2) this.fimGolpe(true); } }
     this.diz('venda', { p, v: valor + gor, seq: v.seq, rapido: gor > 0, verde, x: v.x, z: v.z, i: v.i });
     if (j.joca && !j.mao.includes(p.item) && (j.estoque[p.item] || 0) > 0) { const n = Math.min(2, j.estoque[p.item], j.cap - j.mao.length); for (let i = 0; i < n; i++) { j.estoque[p.item]--; j.mao.push(p.item); } if (n) this.diz('joca', { item: p.item, n, i: v.i }); }
@@ -330,7 +330,22 @@ class Rua {
     v.gritos--; v.tot.gritou++; for (const c of l.slice(0, j.gritoN)) { const p = { id: this.id++, item, paga: Math.round(ITENS[item].preco * (.95 + this.r() * .2)), max: 14 * j.pac, t: 14 * j.pac, est: 'espera', dz: CABE[c.tipo] ? DZ[c.tipo][0] : JANELA[c.tipo], car: c, grito: 1 }; c.ped.push(p); this.diz('pedido', { p }); }
     for (const p of this.todosPedidos()) if (p.est === 'espera') p.t = Math.min(p.max, p.t + 3); this.diz('grito', { item, n: Math.min(l.length, j.gritoN), i: v.i, x: v.x, z: v.z }); return true;
   }
+  /* especial de cada personagem: o círculo no chão anda com quem usou. Levou tombo antes da hora, perdeu metade da carga */
+  especial(v) { if (!(v.esp >= 1) || v.espT > 0 || v.caido || this.fase !== 'vermelho') return false; v.esp = 0; v.espT = ESP.aviso; this.diz('espAviso', { i: v.i, x: v.x, z: v.z }); return true; }
+  passoEspecial(v, dt) {
+    if (v.caido && v.est !== 'rasante') { v.espT = 0; v.esp = Math.max(v.esp, .5); this.diz('espFalhou', { i: v.i, x: v.x, z: v.z }); return; } if ((v.espT -= dt) > 0) return; v.espT = 0; const E = ESPECIAL[v.quem], d = o => Math.hypot(o.x - v.x, o.z - v.z); let n = 0;
+    for (const m of this.motos) if (d(m) < ESP.raio) m.freia = 2.5;
+    for (const o of this.rivais(v)) if (d(o) < ESP.raio && o.est !== 'rasante' && !this.protege(o)) { this.tontear(o, ESP.dura, false); if (o.est === 'tonto') { o.stun = E.fx; v.tot.roubos++; n++; } }
+    this.bonus(v, E.fx); this.diz('especial', { i: v.i, n, x: v.x, z: v.z });
+  }
+  bonus(v, fx) {
+    const j = v.j; if (fx === 'raio') v.leve += 3; else if (fx === 'vento') v.pique = Math.max(v.pique, 2); else if (fx === 'sono') { v.simp = Math.max(v.simp, 4); v.conta = 2; } else if (fx === 'chinelo') { v.figa = Math.max(v.figa, 20); v.conta = 1; } else if (fx === 'conta') v.conta = 2;
+    else if (fx === 'bola') { v.seq++; v.seqT = 6.5; }
+    else if (fx === 'gelo') { const c = Object.entries(this.sugestao(v)).filter(([k]) => (j.estoque[k] || 0) > 0); for (let i = 0; i < 1 && j.mao.length < j.cap; i++) { const a = c.find(([k, n]) => (j.estoque[k] || 0) > 0 && j.mao.filter(x => x === k).length < n); if (!a) break; j.estoque[a[0]]--; j.mao.push(a[0]); this.diz('pegou', { item: a[0], i: v.i }); } }
+    else if (fx === 'som') { const it = j.mao[0], L = this.carros.flat().filter(c => !c.fixo && c.v < .3 && c.z > -32 && c.z < 1 && !c.ped.some(p => p.est !== 'foi' && p.est !== 'feito')).sort((a, b) => Math.hypot(a.x - v.x, a.z - v.z) - Math.hypot(b.x - v.x, b.z - v.z)); if (it) for (const c of L.slice(0, 2)) { const p = { id: this.id++, item: it, paga: Math.round(ITENS[it].preco * (.95 + this.r() * .2)), max: 14 * j.pac, t: 14 * j.pac, est: 'espera', dz: CABE[c.tipo] ? DZ[c.tipo][0] : JANELA[c.tipo], car: c, grito: 1 }; c.ped.push(p); this.diz('pedido', { p }); } }
+  }
   usar(v, h) {
+    if (h === 'esp') return this.especial(v);
     if (!(v.usos[h] > 0) || v.caido) return false; const alvo = this.rivais(v)[0], d = alvo ? Math.hypot(alvo.x - v.x, alvo.z - v.z) : 99;
     if (h === 'banana' || h === 'chiclete') { if (!alvo) return false; let x = v.x, z = v.z; if (h === 'chiclete') { if (d > 17) return false; const q = alvo.rota[0]; x = alvo.x; z = alvo.z; if (q) { const m = Math.hypot(q.x - x, q.z - z) || 1, k = Math.min(m, 2.2); x += (q.x - x) / m * k; z += (q.z - z) / m * k; } } this.chao.push({ id: this.id++, tipo: h, x, z, dono: v.i, t: h === 'banana' ? 26 : 9 }); }
     else if (h === 'buzina') { for (const m of this.motos) if (Math.hypot(m.x - v.x, m.z - v.z) < 12) m.freia = 3; if (alvo) { if (d > 9) return this.modo !== 'duelo' && this.modo !== 'solo' ? 0 : (this.diz('longe', { i: v.i }), false); if (!this.protege(alvo)) this.tontear(alvo, 1.7, true); v.tot.roubos++; } }

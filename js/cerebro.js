@@ -28,6 +28,10 @@ class Cerebro {
   /* sai da frente do que vem: onda, patins, promoção */
   fugir(g) {
     const { r, v, n } = this, m = r.mar;
+    const q = !this.amigo && r.v.find(x => x !== v && x.espT > 0); // especial do rival: decide uma vez se foge do círculo; perto do centro, só com sorte
+    if (!q) this.viuEsp = 0; else if (v.est !== 'atende' && v.figa <= 0) {
+      if (!this.viuEsp) this.viuEsp = this.rv() < .05 + n * .35 ? 1 : 2; const d = Math.hypot(q.x - v.x, q.z - v.z); if (this.viuEsp === 1 && d < ESP.raio + .4) { if (v.acao && v.acao.ponto) return true; const s = v.z >= q.z ? 1 : -1, z = q.z + s * (ESP.raio + .8), z2 = z > 0 || z < -29 ? q.z - s * (ESP.raio + .8) : z; r.irPara(v, v.x, lim(z2, -29, 0)); return true; }
+    }
     if (r.dia.onda && (m.est === 'vem' || m.est === 'cheia') && v.x < -5.1 && v.z < -.6 && v.est !== 'atende' && this.rv() < .25 + n * .7) { if (v.acao && v.acao.ponto) return true; r.irPara(v, -4.98, v.z); return true; }
     if (r.dia.onda && (m.est === 'vem' || m.est === 'cheia') && v.x < -4.6 && v.z < -.6 && v.est !== 'atende' && n > .4 && !(v.acao && v.acao.ponto)) return true;
     if (g && g.i !== v.i && g.est !== 'fim' && !this.viu) { this.viu = g; this.reage = this.rv() < .2 + n * .75; } if (!g) this.viu = null; if (!g || g.i === v.i || !this.reage) return false;
@@ -52,7 +56,12 @@ class Cerebro {
     vai(null, t0, mao, 0, 0, null); if (prim) r.tocar(v, prim); else if (v.est !== 'atende' && !v.naBase() && resta > 7) { const k = Object.keys(r.sugestao(v))[0]; if (k && (j.estoque[k] || 0) > 0 && !j.mao.some(i => L.some(c => c.p.item === i))) v.fila.push({ base: 1, item: k, n: 3 }); }
   }
   malicia(o) {
-    const { r, v, n } = this, u = v.usos; if (u.pique > 0 && v.acao && v.acao.car && v.est === 'anda' && this.tempo(v, v.acao.p) > 1.3) { r.usar(v, 'pique'); return; }
+    const { r, v, n } = this, u = v.usos;
+    if (v.esp >= 1 && r.fase === 'vermelho') { // especial: espera o rival entrar no círculo; se não aparece, usa pelo bônus antes de abrir
+      const q = o && !this.amigo ? Math.hypot(o.x - v.x, o.z - v.z) : 99; if (q < ESP.raio * .8 && o.imune <= 0 && !o.caido && !(o.raca > 0) && this.rv() < .35 + .65 * n || (q === 99 ? r.resta() > 4 : r.resta() < 9 && r.resta() > 3) && v.j.mao.length) { r.especial(v); return; }
+    }
+    if (o && !this.amigo && o.espT > 0 && u.figa > 0 && v.figa <= 0 && this.rv() < n) { r.usar(v, 'figa'); return; }
+    if (u.pique > 0 && v.acao && v.acao.car && v.est === 'anda' && this.tempo(v, v.acao.p) > 1.3) { r.usar(v, 'pique'); return; }
     if (u.mao > 0 && v.leve <= 0 && r.fase === 'vermelho' && r.todosPedidos().filter(p => p.est === 'espera' && v.j.mao.includes(p.item)).length >= 3) { r.usar(v, 'mao'); return; }
     if (u.simpatia > 0) { const l = r.todosPedidos().filter(p => p.est === 'espera'); if (l.length >= 3 && l.filter(p => p.t < 7).length >= 2) { r.usar(v, 'simpatia'); return; } }
     if (!o || this.amigo) { if (u.figa > 0 && (r.motos.length || r.turma.length) && v.anda) r.usar(v, 'figa'); return; } if (this.rv() > .3 + .7 * n || r.fase !== 'vermelho') return; const d = Math.hypot(o.x - v.x, o.z - v.z);

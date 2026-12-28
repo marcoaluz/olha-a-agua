@@ -3,7 +3,7 @@
    Quem mexeu por último manda: o jogo mostra as teclas, os botões do controle ou nada, no caso do dedo.
    Botões pela posição: 0 baixo, 1 direita, 2 esquerda, 3 cima, 4 LB, 5 RB, 6 LT, 7 RT, 9 start, 12 a 15 direcional. */
 const NOMES_PAD = { xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'L3', 'R3'], play: ['✕', '○', '□', '△', 'L1', 'R1', 'L2', 'R2', 'Share', 'Options', 'L3', 'R3'], nin: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', '−', '+', 'L3', 'R3'] };
-const HAB_TECLAS = ['KeyQ', 'KeyE', 'KeyR', 'KeyT', 'KeyF', 'KeyG', 'KeyH'], HAB_PAD = [2, 3, 4, 5, 6, 7, 11], HAB_PAD_DUPLA = [2, 4, 5, 6, 7, 11, 10];
+const HAB_TECLAS = ['KeyQ', 'KeyE', 'KeyR', 'KeyT', 'KeyF', 'KeyG', 'KeyH'], HAB_PAD = [2, 3, 4, 5, 6, 11, 10], HAB_PAD_DUPLA = [2, 4, 5, 6, 11, 10], ESP_PAD = 7;
 const Comando = {
   jeito: 'mouse', sel: 0, ant: [], rep: 0, usouDir: false,
   controles() { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(p => p && p.connected && p.buttons.length >= 10); } catch (e) { return []; } },
@@ -13,8 +13,8 @@ const Comando = {
   muda(j) { if (this.jeito === j) return; this.jeito = j; document.body.classList.toggle('foco', j !== 'mouse'); Telas.ant = ''; if (JG.locais === 2 && JG.tela === 'dia') Telas.montarDuo(); },
   /* nome da tecla ou do botão que faz cada coisa agora */
   rot(a) {
-    const p = this.controles()[0], dupla = JG.rua && JG.rua.modo === 'dupla'; if (this.jeito === 'controle' && p) return { grito: this.nomePad(p, 0), cancela: this.nomePad(p, 1), apito: this.nomePad(p, 1), passar: this.nomePad(p, 3), habs: (dupla ? HAB_PAD_DUPLA : HAB_PAD).slice(0, 4).map(b => this.nomePad(p, b)).join(' '), item: '◄ ► ▲', anda: 'L', ok: this.nomePad(p, 0), volta: this.nomePad(p, 1), pausa: this.nomePad(p, 9) }[a] || '';
-    return { grito: _('Espaço'), cancela: 'C', apito: 'Enter', passar: 'Tab', habs: 'Q E R T F G H', item: '1 a 9'.replace('a', LINGUA === 'en' ? 'to' : 'a'), anda: 'WASD', ok: _('Espaço'), volta: 'Esc', pausa: 'Esc' }[a] || '';
+    const p = this.controles()[0], dupla = JG.rua && JG.rua.modo === 'dupla'; if (this.jeito === 'controle' && p) return { grito: this.nomePad(p, 0), cancela: this.nomePad(p, 1), apito: this.nomePad(p, 1), passar: this.nomePad(p, 3), esp: this.nomePad(p, ESP_PAD), habs: (dupla ? HAB_PAD_DUPLA : HAB_PAD).slice(0, 4).map(b => this.nomePad(p, b)).join(' '), item: '◄ ► ▲', anda: 'L', ok: this.nomePad(p, 0), volta: this.nomePad(p, 1), pausa: this.nomePad(p, 9) }[a] || '';
+    return { grito: _('Espaço'), cancela: 'C', apito: 'Enter', passar: 'Tab', esp: 'X', habs: 'Q E R T F G H', item: '1 a 9'.replace('a', LINGUA === 'en' ? 'to' : 'a'), anda: 'WASD', ok: _('Espaço'), volta: 'Esc', pausa: 'Esc' }[a] || '';
   },
   dica(a) { return this.jeito === 'mouse' ? '' : ` (${this.rot(a)})`; },
   teclasHab() { const p = this.controles()[0]; return this.jeito === 'controle' && p ? (JG.rua.modo === 'dupla' ? HAB_PAD_DUPLA : HAB_PAD).map(b => this.nomePad(p, b)) : HAB_TECLAS.map(k => k[3]); },
@@ -50,7 +50,7 @@ const Comando = {
   jogo(n, total, x, z, novo, B, a, dt) {
     const r = JG.rua, dois = JG.locais === 2; if (!dois && n) return; const v = dois ? r.v[n] : JG.eu(); if (novo(9)) return pausar();
     if (x || z || a.x || a.y) { r.guiar(v, x, z); a.x = x; a.y = z; }
-    if (novo(0) && !r.gritar(v)) som.efeito('nao'); if (novo(1)) { if (r.controla) r.apitar(v); else if (r.cancelar(v)) som.efeito('cancela'); } const dupla = r.modo === 'dupla'; if (dupla && novo(3) && !r.passar(v)) som.efeito('nao');
+    if (novo(0) && !r.gritar(v)) som.efeito('nao'); if (novo(ESP_PAD) && !r.usar(v, 'esp')) som.efeito('nao'); if (novo(1)) { if (r.controla) r.apitar(v); else if (r.cancelar(v)) som.efeito('cancela'); } const dupla = r.modo === 'dupla'; if (dupla && novo(3) && !r.passar(v)) som.efeito('nao');
     const H = HABS.filter(h => v.j.hab[h]); (dupla ? HAB_PAD_DUPLA : HAB_PAD).forEach((b, i) => { if (H[i] && novo(b)) r.usar(v, H[i]); }); if (novo(8)) $('bCam').click();
     if (dois) return; const l = [...$('estoque').children]; if (novo(15) || novo(14)) { this.sel = (this.sel + (novo(15) ? 1 : -1) + l.length) % Math.max(1, l.length); this.usouDir = true; Telas.ant = ''; som.efeito('toque'); } this.sel = Math.min(this.sel, Math.max(0, l.length - 1)); const k = l[this.sel] && l[this.sel].dataset.k; if (k && novo(12)) { this.usouDir = true; if (!r.pegar(v, k)) som.efeito('nao'); } if (k && novo(13)) { this.usouDir = true; if (r.devolver(v, k)) som.efeito('pegou'); }
   },

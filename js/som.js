@@ -162,6 +162,17 @@ class Som {
     else if (n === 'cancelaPed') { S('square', 660, t, .06, .07, F); S('square', 660, t + .12, .06, .07, F); this.ruido(t, .5, .14, 500, 'bandpass', F, 900); }
     else if (n === 'cancela') { S('triangle', 520, t, .1, .16, F, 300); S('triangle', 390, t + .08, .12, .14, F, 230); }
     else if (n === 'compra') { this.efeito('venda', { seq: 4 }); this.ruido(t + .02, .2, .16, 2600, 'bandpass', F, 900); }
+    else if (n === 'espCheio') { for (const [i, m] of [72, 79, 84, 91].entries()) S('triangle', NOTA(m), t + i * .06, .35, .2, F); }
+    else if (n === 'espAviso') { S('sawtooth', 110, t, 1.45, .13, F, 620); S('triangle', 220, t, 1.45, .16, F, 1240); for (let i = 0; i < 7; i++) S('square', 660, t + 1.45 * (1 - Math.pow(1 - i / 7, 1.7)), .05, .06, F); }
+    else if (n === 'esp_gelo') { for (const [i, f] of [2093, 2637, 3136, 3951, 4699].entries()) S('sine', f, t + i * .035, .5, .11, F, f * 1.02); this.ruido(t, .5, .3, 5200, 'highpass', F); S('sine', 140, t, .3, .4, F, 60); }
+    else if (n === 'quebraGelo') { this.ruido(t, .25, .4, 4200, 'highpass', F); for (const [i, f] of [3300, 2500, 4100, 1900].entries()) S('sine', f, t + i * .03, .14, .13, F, f * .8); }
+    else if (n === 'esp_raio') { for (let i = 0; i < 9; i++) { S('sawtooth', 90 + (i * 53 % 7) * 40, t + i * .055, .05, .22, F, 60); this.ruido(t + i * .055, .035, .4, 3000 + i * 300, 'bandpass', F); } S('square', 1800, t, .12, .12, F, 120); }
+    else if (n === 'esp_vento') { this.ruido(t, 1.5, .55, 500, 'bandpass', F, 1900, 3); S('sine', 380, t, .5, .13, F, 900); S('sine', 900, t + .5, .8, .13, F, 300); }
+    else if (n === 'esp_sono') { for (const [i, m] of [79, 76, 72, 67].entries()) S('sine', NOTA(m), t + i * .22, .5, .2, F); for (const d of [.5, 1.25]) this.ruido(t + d, .5, .22, 260, 'bandpass', F, 520, 4); }
+    else if (n === 'esp_chinelo') { S('sine', 1400, t, .16, .2, F, 300); this.ruido(t + .15, .12, .8, 1700, 'bandpass', F); S('sine', 150, t + .15, .3, .6, F, 42); S('sine', 300, t + 1, .25, .16, F, 900); }
+    else if (n === 'esp_som') { for (let i = 0; i < 6; i++) { S('sine', 130, t + i * .22, .16, .5, F, 45); this.ruido(t + .11 + i * .22, .05, .22, 6000, 'highpass', F); S('sawtooth', NOTA([64, 67, 71, 67, 72, 71][i]), t + i * .22, .15, .12, F); } }
+    else if (n === 'esp_conta') { for (let i = 0; i < 12; i++) S('square', NOTA(72 + i * 7 % 17), t + i * .055, .05, .1, F); S('sine', NOTA(91), t + .7, .5, .18, F); S('sine', NOTA(96), t + .78, .6, .18, F); }
+    else if (n === 'esp_bola') { S('sine', 210, t, .16, .6, F, 70); this.ruido(t, .06, .5, 1200, 'bandpass', F); for (let i = 1; i < 4; i++) S('sine', 330, t + i * .5, .1, .28, F, 160); }
     else if (n === 'pique') { S('sawtooth', 220, t, .35, .3, F, 880); this.ruido(t, .4, .45, 700, 'bandpass', F, 3200); }
     else if (n === 'figa') { for (const [i, m] of [76, 83, 88].entries()) S('sine', NOTA(m), t + i * .05, .5, .14, F); }
     else if (n === 'simpatia') { for (const [i, m] of [71, 74, 79, 83].entries()) this.pin(m, t + i * .07, .45); }
