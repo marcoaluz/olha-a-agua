@@ -38,7 +38,7 @@ const Comando = {
     const L = this.controles(); if (!L.length) { this.ant = []; return; }
     L.slice(0, 2).forEach((p, n) => {
       const a = this.ant[n] || (this.ant[n] = { b: [], x: 0, y: 0, dir: 0 }), B = i => !!(p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > .5)), ant = a.b, novo = i => B(i) && !ant[i], ex = Math.abs(p.axes[0] || 0) > .24 ? p.axes[0] : 0, ey = Math.abs(p.axes[1] || 0) > .24 ? p.axes[1] : 0;
-      const algum = ex || ey || p.buttons.some((b, i) => B(i)); if (algum) { acorda(); this.muda('controle'); }
+      const algum = ex || ey || p.buttons.some((b, i) => B(i)); if (algum) { const abre = espera; acorda(); this.muda('controle'); if (abre) { a.b = p.buttons.map((b, i) => B(i)); return; } } // o primeiro toque só abre o jogo
       if (JG.tela === 'dia') this.jogo(n, L.length, ex, ey, novo, B, a, dt); else { // menus
         const mx = B(15) || ex > .55 ? 1 : B(14) || ex < -.55 ? -1 : 0, my = B(13) || ey > .55 ? 1 : B(12) || ey < -.55 ? -1 : 0; if (mx || my) { a.dir -= dt; if (a.dir <= 0) { a.dir = a.preso ? .13 : .34; a.preso = 1; this.menu(my ? 0 : mx, my); } } else { a.dir = 0; a.preso = 0; }
         const f = this.folha(), rol = p.axes[3] || 0; if (f && Math.abs(rol) > .3) f.scrollTop += rol * 900 * dt; if (novo(0)) this.apertar(); else if (novo(1)) this.voltar(); else if (novo(9) && JG.tela === 'pausa') voltar(); else if ((novo(4) || novo(5)) && JG.tela === 'camelo') { const q = [...$('camelo').querySelectorAll('[data-a]')]; q.find(b => !b.classList.contains('on')).click(); this.focar(); }

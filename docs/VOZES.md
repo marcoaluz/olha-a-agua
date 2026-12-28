@@ -54,7 +54,7 @@ Arquivo: `voz/<reação>_<personagem>.mp3`.
 | leo | Tô inteiro! | É gol! | Agora é raça! | É campeão! | Perdi, mas joguei! |
 
 ## Músicas: 10
-Arquivo: `musica/<nome>.mp3`, cerca de 90 segundos, sem voz.
+Arquivo: `musica/<nome>.mp3`, cerca de 90 segundos, sem voz. As 10 já foram gravadas e custaram 11.886 créditos. O volume delas no jogo é `VOL_GRAVADA`, em `js/som.js`. O plano Starter permite 17 minutos de música por mês.
 
 | Nome | Pedido |
 |---|---|

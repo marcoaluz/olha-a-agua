@@ -124,7 +124,7 @@ function fimDaDemo() { Telas.balanco({ titulo: 'Fim da demonstração', texto: '
 function naoDeu(i) { som.efeito('perdeu'); delete P.vistos.falta; JG.tela = 'menu'; P.onde = 'mapa'; salvar(); vitrine({ ...DIAS[i], fechada: 1 }, .6); Telas.conversar('falta', () => mapa(DIAS[i].m)); }
 function jeitinho() { // as três cartas ficam guardadas: sair e voltar mostra as mesmas
   const o = MELHORIAS.filter(m => (P.tem[m.id] || 0) < m.max), seg = () => { P.sorteio = null; P.onde = P.depois || 'mapa'; salvar(); continuar(); }; if (!o.length) return seg(); if (!P.sorteio) { P.sorteio = o.sort(() => Math.random() - .5).slice(0, 3).map(m => m.id); salvar(); } if (!JG.rua) vitrine({ ...DIAS[Math.min(P.fase, 44)], fechada: 1 }, .4);
-  Telas.jeitinhos(P.sorteio.map(id => MELHORIAS.find(m => m.id === id)).filter(Boolean), P.tem, m => { P.tem[m.id] = (P.tem[m.id] || 0) + 1; seg(); });
+  Telas.jeitinhos(P.sorteio.map(id => MELHORIAS.find(m => m.id === id)).filter(Boolean), P.tem, m => { P.tem[m.id] = (P.tem[m.id] || 0) + 1; salvar(); Telas.conversar('jeito_' + m.id, seg); });
 }
 function loja() { // camelódromo, com o próprio dinheiro da campanha
   P.onde = 'loja'; const novas = P.novidade; P.novidade = 0; salvar(); JG.podeAtacar = true; JG.temRival = false; elenco({ quem: P.eu, equip: vestido() }, null); som.tocar('loja'); const d = DIAS[Math.min(P.fase, DIAS.length - 1)], mi = DIAS.findIndex((x, i) => i >= P.fase && x.meta), p = { quem: P.eu, equip: P.equip, hab: P.hab, tem: P.tem, traje: P.traje, get dinheiro() { return P.dinheiro; }, set dinheiro(v) { P.dinheiro = v; salvar(); } }; vitrine({ ...d, fechada: 1 }, .4); Cena.foco = 'eu';
@@ -222,19 +222,19 @@ function eventos() {
   const r = JG.rua, d = r.dia, C = Cena, so = JG.locais === 2; if (!r) return; const L = r.ev.splice(0), pg = JG.lugar === 'pedagio';
   for (const e of L) { if (trans && !r.remota && JG.modo === 'online') trans.evento(e); const meu = e.i === undefined || so || e.i === JG.meuI, v = e.i !== undefined ? r.v[e.i] : null; switch (e.t) {
     case 'farol': C.sema.userData.luz(d.apagao || pg ? 'apagado' : e.f === 'fim' ? 'verde' : e.f);
-      if (e.f === 'vermelho') { Telas.faixa(pg ? 'Cancelas!' : d.apagao ? 'Fechou!' : 'Vermelho!', '#e4002b'); som.efeito(d.apagao ? 'apito' : 'vermelho', { longo: 1 }); som.tocar(d.apagao ? 'apagao' : 'venda'); passoTut('vermelho'); C.horaAlvo = horaDe(d, r.farol); }
-      else if (e.f === 'verde') { Telas.faixa('Abriu!', '#0a8f4d'); som.efeito(d.apagao ? 'apito' : 'verde'); som.tocar(d.noite ? 'noite' : 'calcada'); passoTut('verde'); setTimeout(() => som.efeito('buzina'), 350); } else if (e.f === 'fim') { Telas.faixa('Fechou a fase!', '#0b4da2'); som.efeito('verde'); som.tocar('calcada'); } break;
+      if (e.f === 'vermelho') { Telas.faixa(pg ? 'Cancelas!' : 'Fechou! Vende!', '#e4002b'); som.efeito(d.apagao ? 'apito' : 'vermelho', { longo: 1 }); if (!d.apagao && !pg) { const q = C.sema.position, x = r.v.find(v => v.j.tem?.cafe); if (x) C.pop(q.x - 2.1, 4.6, q.z, _('Cafezinho: +{0} s', x.j.extra), 'bom'); } som.tocar(d.apagao ? 'apagao' : 'venda'); passoTut('vermelho'); C.horaAlvo = horaDe(d, r.farol); }
+      else if (e.f === 'verde') { Telas.faixa('Abriu! Volta!', '#0a8f4d'); som.efeito(d.apagao ? 'apito' : 'verde'); som.tocar(d.noite ? 'noite' : 'calcada'); passoTut('verde'); setTimeout(() => som.efeito('buzina'), 350); } else if (e.f === 'fim') { Telas.faixa('Fechou a fase!', '#0b4da2'); som.efeito('verde'); som.tocar('calcada'); } break;
     case 'cancela': som.efeito('cancelaPed'); if (e.ab) { C.horaAlvo = horaDe(d, r.farol); C.avisoFaixa(e.f); setTimeout(() => som.efeito('buzina', { d: .18 }), 300); } break;
     case 'pedido': som.efeito('pedido'); if (e.p.car.tipo === 'suv') som.efeito('vidro'); break;
-    case 'venda': { const c = e.p.car; if (meu) { som.animo = e.seq; som.efeito('venda', e); C.pop(c.x + .6, 2.2, c.z - 1, '+' + R$(e.v), so && e.i ? 'mal' : e.verde || e.seq >= 5 ? 'bom' : ''); if (e.verde) C.pop(c.x + .6, 3.4, c.z - 1, 'No verde!', 'bom'); if (e.p.ouro) C.pop(c.x + .6, 3.4, c.z - 1, 'Arrematou!', 'bom'); if (e.seq === 5) { Telas.faixa('Embalou!', '#0b4da2'); C.humorSema = 'feliz'; som.reage('venda', v.quem); } vibrar(12, e.i); } else { som.efeito('moeda'); C.pop(c.x - .6, 2.2, c.z - 1, `${nomeDe(e.i)} +${R$(e.v)}`, 'dele'); } C.chuva(e.x, 1.7, e.z, meu ? 5 + Math.min(12, e.seq * 2) : 3, .7); break; }
-    case 'desistiu': som.efeito('desistiu'); if (e.saiu) som.efeito('buzina'); break;
+    case 'venda': { const c = e.p.car; som.fregues(0, meu ? 0 : 1); if (meu) { som.animo = e.seq; som.efeito('venda', e); C.pop(c.x + .6, 2.2, c.z - 1, '+' + R$(e.v), so && e.i ? 'mal' : e.verde || e.seq >= 5 ? 'bom' : ''); if (e.verde) C.pop(c.x + .6, 3.4, c.z - 1, 'No verde!', 'bom'); if (e.p.ouro) C.pop(c.x + .6, 3.4, c.z - 1, 'Arrematou!', 'bom'); if (e.seq === 5) { Telas.faixa('Embalou!', '#0b4da2'); C.humorSema = 'feliz'; som.reage('venda', v.quem); } vibrar(12, e.i); } else { som.efeito('moeda'); C.pop(c.x - .6, 2.2, c.z - 1, `${nomeDe(e.i)} +${R$(e.v)}`, 'dele'); } C.chuva(e.x, 1.7, e.z, meu ? 5 + Math.min(12, e.seq * 2) : 3, .7); break; }
+    case 'desistiu': som.efeito('desistiu'); som.fregues(1); if (e.saiu) som.efeito('buzina'); break;
     case 'perdeu': if (meu && e.p.por !== undefined && e.p.por !== e.i && (e.p.est === 'atende' || e.p.est === 'feito') && r.v.length > 1) { som.efeito('nao'); C.pop(e.p.car.x, 2.6, e.p.car.z - 1, _('{0} chegou antes', nomeDe(1 - e.i)), 'mal'); } break;
     case 'atende': if (meu && e.suv) som.efeito('vidro'); break;
     case 'cancelou': if (meu && !so) C.pop(v.x, 2.6, v.z, 'Cancelado', 'dele'); break;
     case 'grito': { C.gritaT[e.i] = 1.1; const g = ITENS[e.item].grito; som.gritar(e.item, v.quem, !meu); C.pop(v.x, 3, v.z, LINGUA === 'en' ? `${g} (${_(g)})` : g, meu ? 'bom' : 'dele'); if (meu) C.tremor = .4; C.onda.position.set(v.x, .05, v.z); C.ondaT = .5; break; }
     case 'pegou': if (meu) { som.efeito('pegou'); if (e.i === JG.meuI) passoTut('pegou'); } break;
     case 'sem': if (meu) Telas.dizer('sema', _(r.modo === 'dupla' ? '{0} está com a sua dupla. Peça para passar.' : 'Acabou {0} no isopor.', r.modo === 'dupla' ? _(ITENS[e.item].nome) : _(ITENS[e.item].nome).toLowerCase()), 2.5); break;
-    case 'moto': som.efeito('bibi'); if (!so) C.avisoMoto(e.m); if (!P.vistos.moto) { P.vistos.moto = 1; Telas.dizer('sema', 'Moto no corredor! Encostado no carro você tá seguro. Clicando nela, ela freia.', 6); } break;
+    case 'moto': som.efeito('ronco'); som.efeito('bibi', { longo: 1 }); if (!so) C.avisoMoto(e.m); if (!P.vistos.moto) { P.vistos.moto = 1; Telas.dizer('sema', 'Moto no corredor! Encostado no carro você tá seguro. Clicando nela, ela freia.', 6); } break;
     case 'freou': som.efeito('bibi'); break;
     case 'batida': som.efeito('batida'); if (meu) { C.tremor = 1; vibrar(70, e.i); som.reage('tombo', v.quem); } C.pop(e.x, 2.6, e.z, 'Ai!', 'mal'); break;
     case 'escorregou': case 'molhou': som.efeito('escorrega'); C.tremor = meu ? 1 : .4; C.pop(e.x, 2.6, e.z, meu ? 'Escorregou!' : _('{0} caiu!', nomeDe(e.i)), meu && !so ? 'mal' : 'bom'); if (meu) { vibrar(90, e.i); som.reage('tombo', v.quem); } break;
@@ -254,7 +254,7 @@ function eventos() {
     case 'caiu': if (meu) C.pop(e.x, 1.6, e.z, _(d.ladeira ? 'Rolou: {0}' : 'Caiu: {0}', _(ITENS[e.item].nome).toLowerCase()), 'mal'); break;
     case 'buzina': som.efeito('buzina', { d: .5 }); if (meu) { C.tremor = .5; C.pop(e.x, 2, e.z, 'Fom fom!', 'mal'); } break;
     case 'derreteu': if (meu) { som.efeito('derreteu'); C.pop(v.x, 3, v.z, e.n > 1 ? _('{0} picolés derreteram', e.n) : 'O picolé derreteu', 'mal'); } break;
-    case 'joca': if (meu) C.pop(v.x, 3.2, v.z, _('Joca mandou +{0}', e.n)); break;
+    case 'joca': if (e.i === JG.meuI || JG.locais === 2) C.jogaJoca(e.item, e.n, e.i); if (meu) C.pop(v.x, 3.2, v.z, _('Joca mandou +{0}', e.n)); break;
     case 'buzinaco': Telas.faixa('Buzinaço!', '#e4002b'); for (let i = 0; i < 6; i++) setTimeout(() => som.efeito('buzina', { d: .7 }), i * 90); C.tremor = 1; break;
     case 'multa': if (meu && e.v) C.pop(v.x, 3, v.z, '-' + R$(e.v), 'mal'); break;
     case 'fim': return fecharQuando();
@@ -310,8 +310,10 @@ function quadro(ag) { requestAnimationFrame(quadro); if (window.PARADO) return; 
 setInterval(() => { if (document.hidden && !window.PARADO && JG.modo === 'online' && JG.tela === 'dia') for (let i = 0; i < 60 && JG.tela === 'dia'; i++) atualizar(1 / 60); }, 1000);
 
 /* ---------- controles ---------- */
-const acorda = () => { som.ligado = P.som; som.iniciar(); som.volumes(P); };
-addEventListener('pointerdown', acorda, true); addEventListener('keydown', acorda, true);
+const acorda = () => { som.ligado = P.som; som.iniciar(); som.volumes(P); entrar(); };
+/* o navegador só libera o som depois de um clique: a tela de abertura espera por ele, e o menu já entra com música */
+let espera = false; function entrar() { if (!espera) return; espera = false; const c = $('carga'); c.style.opacity = 0; setTimeout(() => c.remove(), 520); }
+addEventListener('pointerdown', acorda, true); addEventListener('keydown', e => { const abre = espera; acorda(); if (abre) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 let gesto = null; const tl = $('tela');
 tl.addEventListener('pointerdown', e => { if (JG.tela !== 'dia' || JG.locais === 2) return; gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, a: Cena.arrasto, moveu: false }; try { tl.setPointerCapture(e.pointerId); } catch (x) {} });
 tl.addEventListener('pointermove', e => { if (!gesto || e.pointerId !== gesto.id) return; const dy = e.clientY - gesto.y; if (Math.abs(dy) > 14) gesto.moveu = true; if (gesto.moveu) { Cena.segura = true; Cena.arrasto = lim(gesto.a + dy * 30 / Cena.H, -6, 20); } });
@@ -344,7 +346,7 @@ $('bSair').onclick = () => JG.modo === 'campanha' ? (estornar(), mapa()) : irMen
 /* ---------- começo ---------- */
 async function comecarJogo(d) {
   carregar(d); som.ligado = P.som; botaoSom(); try { await Promise.all([document.fonts.load('40px Knewave'), document.fonts.load('800 20px "Barlow Condensed"')]); } catch (e) {} await new Promise(r => setTimeout(r, 60));
-  try { for (const k of ORDEM) JG.icone[k] = Modelos.icone(k, 160); Cena.montar(); Cena.medir(); irMenu(); Cena.camera(99); atualizar(1 / 60); Cena.estrear(); Cena.desenhar(); $('carga').style.opacity = 0; setTimeout(() => $('carga').remove(), 520); window.PRONTO = true; if (!window.PARADO) Telas.estrear(); requestAnimationFrame(quadro); }
+  try { for (const k of ORDEM) JG.icone[k] = Modelos.icone(k, 160); Cena.montar(); Cena.medir(); irMenu(); Cena.camera(99); atualizar(1 / 60); Cena.estrear(); Cena.desenhar(); espera = true; if (window.PARADO || window.NATIVO || navigator.userActivation?.hasBeenActive || !P.som) entrar(); else { const c = $('carga'); c.classList.add('pronta'); c.querySelector('p').textContent = _('Clique para entrar'); } window.PRONTO = true; if (!window.PARADO) Telas.estrear(); requestAnimationFrame(quadro); }
   catch (e) { console.error(e); $('carga').querySelector('p').textContent = _('Este navegador está sem gráficos 3D. Ative a aceleração de hardware ou abra em outro navegador.'); }
 }
 window.JOGO = { JG, Cena, Telas, som, get P() { return P; }, set P(v) { P = v; }, atualizar, irMenu, abrirFase, comecar, novaCampanha, loja, final, semFim, rapida, doisJogadores, saguao, salvar, converter, mapa, continuar, campanhas, estornar, vestiario, META_DUPLA, metades, conquista, Comando, iniciarRodada, novaPartida, entreRodadas, vitrine, elenco, montarRua, fecharFase, abrirFesta, FESTAS };

@@ -73,7 +73,7 @@ const MELHORIAS = [
 const VISUAL0 = () => ({ pes: 0, roupa: 0, colete: 0, cabeca: 0, caixa: 0, grito: 0, pix: 0 });
 /* perfil = { quem, equip, hab, tem } → números que a rua usa */
 function montarJogador(p) {
-  const j = { quem: p.quem, dinheiro: 0, estoque: {}, mao: [], cap: 4, vel: 5.35, serve: .82, gritos: 1, gritoN: 2, extra: 0, mult: 1, gorjeta: .2, pac: 1, embalo: 1, gelo: false, colete: false, noVerde: 2, clientes: 0, joca: false, compra: 1, desconto: 1, capa: false, folego: 1, firme: false, hab: { ...(p.hab || {}) } };
+  const j = { quem: p.quem, dinheiro: 0, estoque: {}, mao: [], cap: 4, vel: 5.35, serve: .82, gritos: 1, gritoN: 2, extra: 0, mult: 1, gorjeta: .2, pac: 1, embalo: 1, gelo: false, colete: false, noVerde: 2, clientes: 0, joca: false, compra: 1, desconto: 1, capa: false, folego: 1, firme: false, hab: { ...(p.hab || {}) }, tem: { ...(p.tem || {}) } };
   ELENCO_JOGO[p.quem].fx(j); for (const s of SLOTS) EQUIP[s].fx(j, (p.equip && p.equip[s]) || 0);
   for (const m of MELHORIAS) for (let i = 0; i < ((p.tem && p.tem[m.id]) || 0); i++) m.fx(j); return j;
 }
@@ -200,7 +200,7 @@ const FESTA_ABRE = 12;
 const FESTAS = [
   { nome: 'Farol maluco', rende: 0.6, clima: 'sol', evento: 'junina', ini: .34, farois: 8, maluco: [9, 21], verm: 14, turbo: 1.25, pedidos: 14, quer: { agua: 4, bala: 4, picole: 3, bandeira: 3 }, motos: 1, carros: CA({ van: 3 }), estrelas: [440, 580, 800], jornal: 'O Seu Semá tomou café demais. Fecha por nove segundos, fecha por vinte, ninguém sabe.' },
   { nome: 'Só dá picolé', clima: 'calor', farois: 5, verm: 24, turbo: 1.35, pedidos: 24, quer: { picole: 1 }, motos: 2, carros: CA({ van: 5, onibus: 2 }), estrelas: [680, 900, 1100], jornal: 'Quarenta e dois graus na orla. Ninguém quer mais nada, e todo mundo quer agora.' },
-  { nome: 'Dia do pagamento', rende: 1.4, clima: 'sol', noite: 1, evento: 'liquida', farois: 5, verm: 27, ouro: .25, pedidos: 14, quer: { oculos: 3, carreg: 3, flor: 3, bala: 3 }, motos: 2, carros: CA({ taxi: 6 }), estrelas: [2800, 3700, 4300], jornal: 'Caiu o salário da cidade inteira. Quem chama em dourado paga o triplo, mas não espera.' },
+  { nome: 'Dia do pagamento', rende: 1.25, clima: 'sol', noite: 1, evento: 'liquida', farois: 5, verm: 27, ouro: .25, pedidos: 20, quer: { oculos: 3, carreg: 3, flor: 3, bala: 3 }, motos: 2, carros: CA({ taxi: 6 }), estrelas: [3400, 4500, 5400], jornal: 'Caiu o salário da cidade inteira. Quem chama em dourado paga o triplo, mas não espera.' },
   { nome: 'Todo mundo a pé', rende: 0.83, clima: 'sol', noite: 1, evento: 'noturna', farois: 5, verm: 27, pedidos: 7, pes: 17, quer: { morango: 5, agua: 4, flor: 3, pano: 2 }, motos: 1, carros: CA(), estrelas: [2100, 2800, 3600], jornal: 'Faltou gasolina. A feira nunca viu tanta gente andando.' },
   { nome: 'Dia de excursão', clima: 'sol', tempo: 150, vapt: 1.25, turbo: 1.3, rende: .6, pedidos: 30, quer: { paoqueijo: 5, agua: 4, bala: 4, oculos: 2 }, carros: { onibus: 7, van: 6, hatch: 1 }, estrelas: [1250, 1650, 2150], jornal: 'Quarenta ônibus descendo a serra. Cada janela é um freguês com fome.' },
   { nome: 'Goleada', rende: 1.7, clima: 'sol', noite: 1, evento: 'jogo', goleada: 1, torcida: 0, farois: 5, verm: 28, pedidos: 9, quer: { bandeira: 5, amendoim: 5, agua: 4 }, motos: 1, carros: CA({ van: 4, picape: 4 }), estrelas: [2400, 3200, 4100], jornal: 'Sete a um ainda no primeiro tempo. A cada gol, a rua inteira quer comprar.' },

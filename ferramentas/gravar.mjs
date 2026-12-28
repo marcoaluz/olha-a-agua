@@ -27,7 +27,7 @@ function aumentar(b, passos) {
 }
 try {
   if (modo === '--vozes') for (const x of faltaV) { if (!vozes[x.quem]) { console.log('sem voz para', x.quem); continue; } await pede(`/v1/text-to-speech/${encodeURIComponent(vozes[x.quem])}?output_format=mp3_44100_128`, { text: x.tom + x.texto, model_id: 'eleven_v3', language_code: 'pt' }, P('voz', x.id + '.mp3')); console.log('ok', x.id); }
-  else if (modo === '--musicas') for (const k of faltaM) { await pede('/v1/music', { prompt: MUSICAS[k], music_length_ms: 90000, force_instrumental: true, model_id: 'music_v2_5' }, P('musica', k + '.mp3')); console.log('ok', k); }
+  else if (modo === '--musicas') for (const k of faltaM) { await pede('/v1/music?output_format=mp3_44100_128', { prompt: MUSICAS[k], music_length_ms: 90000, force_instrumental: true, model_id: 'music_v2_5' }, P('musica', k + '.mp3')); console.log('ok', k); }
   else if (modo === '--ambiente') { if (so && !AMBIENTES[so]) console.error('Não existe:', so); for (const k of faltaA) { const a = AMBIENTES[k]; await pede('/v1/sound-generation?output_format=mp3_44100_128', { text: a.texto, duration_seconds: a.seg, loop: !a.unico, prompt_influence: .5, model_id: 'eleven_text_to_sound_v3' }, P('ambiente', k + '.mp3')); if (a.ganho) { const f = P('ambiente', k + '.mp3'); fs.writeFileSync(f, aumentar(fs.readFileSync(f), a.ganho)); } console.log('ok', k); } }
   else console.error('Use --vozes, --musicas ou --ambiente.');
 } catch (e) { console.error('Parou:', e.message); } registrar();

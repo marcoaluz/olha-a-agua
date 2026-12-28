@@ -22,10 +22,12 @@ const F16 = s => [...s].map(c => +c || 0), RITMOS = {
 const FUNDO = {
   avenida: [['passarinho', 4, 10], ['motor', 6, 13]], orla: [['gaivota', 7, 16]], centro: [['bonde', 13, 26], ['vozes', 1, 2.2]], feira: [['vozes', .5, 1.3], ['passarinho', 9, 18]],
   pedagio: [['caminhao', 7, 15], ['passarinho', 12, 24]], estadio: [['torcida', 2.4, 4.2]], ladeira: [['sino', 18, 34], ['passarinho', 6, 14]] };
+const VOL_GRAVADA = .42; // a música gravada vem uns 7 dB acima da sintetizada: assim não cobre a venda nem o ambiente
 const EMENDA = 2.5; // segundos em que o fim do som gravado se mistura com o começo dele mesmo
 class Som {
   constructor() { this.ligado = true; this.ctx = null; this.modo = null; this.p = 0; this.animo = 0; }
   iniciar(fora) {
+    if (this.faixaM && this.faixaM.paused) this.faixaM.play().catch(() => {}); // antes do primeiro clique o navegador não deixa tocar
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume?.(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC && !fora) return; const c = this.ctx = fora || new AC();
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -15; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .16;
@@ -42,12 +44,13 @@ class Som {
     this.prox = c.currentTime + .1; if (!fora) setInterval(() => this.agenda(), 40);
   }
   corda(f) { const c = this.ctx, sr = c.sampleRate, N = Math.round(sr / f), len = sr * .7 | 0, b = c.createBuffer(1, len, sr), d = b.getChannelData(0), r = new Float32Array(N); let lp = 0; for (let i = 0; i < N; i++) { lp += ((Math.random() * 2 - 1) - lp) * .8; r[i] = lp; } let k = 0; for (let i = 0; i < len; i++) { const a = r[k], z = r[(k + 1) % N]; d[i] = a; r[k] = (a + z) * .5 * .988; k = (k + 1) % N; } for (let i = 0; i < 300; i++) d[len - 1 - i] *= i / 300; return b; }
-  alternar() { this.ligado = !this.ligado; if (this.faixaM) this.faixaM.volume = this.ligado ? this.vM / .86 : 0; if (this.ctx) this.mestre.gain.setTargetAtTime(this.ligado ? .9 : 0, this.ctx.currentTime, .05); return this.ligado; }
+  alternar() { this.ligado = !this.ligado; if (this.faixaM) this.faixaM.volume = this.volFaixa(); if (this.ctx) this.mestre.gain.setTargetAtTime(this.ligado ? .9 : 0, this.ctx.currentTime, .05); return this.ligado; }
   tocar(modo) { if (this.modo === modo) return; this.modo = modo; if (this.ctx) this.prox = Math.max(this.prox, this.ctx.currentTime + .05); this.trilha(); }
-  volumes(p) { this.vM = p.volM * .86; this.vE = p.volE * .94; this.vV = p.volV; this.vA = (p.volA ?? .7) / .7; if (this.ctx) { this.amb.gain.setTargetAtTime(this.vA, this.ctx.currentTime, .1); this.mus.gain.setTargetAtTime(this.gravada ? 0 : this.vM, this.ctx.currentTime, .1); this.fx.gain.setTargetAtTime(this.vE, this.ctx.currentTime, .1); } if (this.faixaM) this.faixaM.volume = this.ligado ? p.volM : 0; }
+  volumes(p) { this.vM = p.volM * .86; this.vE = p.volE * .94; this.vV = p.volV; this.vA = (p.volA ?? .7) / .7; if (this.ctx) { this.amb.gain.setTargetAtTime(this.vA, this.ctx.currentTime, .1); this.mus.gain.setTargetAtTime(this.gravada ? 0 : this.vM, this.ctx.currentTime, .1); this.fx.gain.setTargetAtTime(this.vE, this.ctx.currentTime, .1); } if (this.faixaM) this.faixaM.volume = this.volFaixa(); }
   lugar(id) { if (this.onde === id) return; this.onde = id; this.trilha(); }
   /* se houver música gravada para o momento, ela toca no lugar da sintetizada */
-  trilha() { const M = this.modo, k = M === 'menu' || M === 'festa' ? M : this.onde === 'duelo' ? 'duelo' : this.onde, u = MUSICAS[k]; if (!u) { if (this.faixaM) this.faixaM.pause(); this.faixaM = null; if (this.gravada) { this.gravada = null; if (this.ctx) this.mus.gain.value = this.vM; } return; } if (this.gravada === u) return; if (this.faixaM) this.faixaM.pause(); this.gravada = u; if (this.ctx) this.mus.gain.value = 0; try { this.faixaM = new Audio(u); this.faixaM.loop = true; this.faixaM.volume = this.ligado ? (this.vM ?? .6) / .86 : 0; this.faixaM.play().catch(() => {}); } catch (e) {} }
+  volFaixa() { return this.ligado ? (this.vM ?? .6) / .86 * VOL_GRAVADA * (this.gravada === MUSICAS.menu ? 1.35 : 1) : 0; }
+  trilha() { const M = this.modo, k = M === 'menu' || M === 'festa' ? M : this.onde === 'duelo' ? 'duelo' : this.onde, u = MUSICAS[k]; if (!u) { if (this.faixaM) this.faixaM.pause(); this.faixaM = null; if (this.gravada) { this.gravada = null; if (this.ctx) this.mus.gain.value = this.vM; } return; } if (this.gravada === u) return; if (this.faixaM) this.faixaM.pause(); this.gravada = u; if (this.ctx) this.mus.gain.value = 0; try { this.faixaM = new Audio(u); this.faixaM.loop = true; this.faixaM.volume = this.volFaixa(); this.faixaM.play().catch(() => {}); } catch (e) {} }
   /* chamada a cada quadro. mov: trânsito de 0 a 1 · chuva: 0, 1 (chuva) ou 2 (temporal) · onde: lugar da rua · noite: passarinho dorme */
   rua(mov, chuva, onde, noite) {
     if (!this.ctx) return; const t = this.ctx.currentTime, gr = this.temFundo(onde), gc = this.temFundo('chuva'), k = gr ? .45 : 1; this.fRua.frequency.setTargetAtTime(180 + mov * 420, t, .3); this.gChuva.gain.setTargetAtTime(chuva && !gc ? .02 : 0, t, .6);
@@ -129,13 +132,15 @@ class Som {
     else if (n === 'desistiu') { S('triangle', 330, t, .22, .14, F, 170); }
     else if (n === 'buzina') { const f = a.f || 330 + Math.random() * 150; for (const m of [1, 1.26]) S('sawtooth', f * m, t, a.d || .3, .15, F); }
     else if (n === 'buzinaAr') { for (const f of [466, 587, 740]) S('sawtooth', f, t, .75, .3, F, f * .98); this.ruido(t, .7, .3, 1800, 'bandpass', F); }
-    else if (n === 'bibi') { for (const d of [0, .14]) { S('square', 720, t + d, .08, .08, F); S('square', 905, t + d, .08, .06, F); } }
+    else if (n === 'bibi') { const v = a.v ?? 1; for (const d of a.longo ? [0, .13, .26] : [0, .15]) { const D = a.longo && d > .2 ? .3 : .1; for (const [f, k] of [[610, .27], [770, .22], [1220, .08]]) S('square', f, t + d, D, k * v, F, f * .985); } }
+    else if (n === 'ronco') { S('sawtooth', 70, t, 1.9, .16, F, 190, .5); S('square', 141, t, 1.9, .05, F, 384, .5); this.ruido(t, 2, .16, 300, 'bandpass', F, 900, 1.2); }
+    else if (n === 'gole') { for (const d of [0, .2]) S('sine', 300, t + d, .1, .12, F, 520); this.ruido(t + .5, .5, .07, 1800, 'bandpass', F, 700, 1.5); }
     else if (n === 'batida') { this.ruido(t, .16, .4, 900, 'bandpass', F, 200); S('triangle', 240, t, .3, .3, F, 70); }
     else if (n === 'pegou') { S('sine', 430, t, .05, .2, F, 760); this.ruido(t, .05, .12, 2600, 'bandpass', F); }
     else if (n === 'toque') { S('sine', 700, t, .05, .16, F, 900); }
     else if (n === 'nao') { S('square', 190, t, .1, .09, F); S('square', 150, t + .1, .14, .09, F); }
     else if (n === 'vidro') { this.ruido(t, .28, .08, 900, 'bandpass', F, 1900, 4); }
-    else if (n === 'vermelho') { S('triangle', NOTA(72), t, .2, .25, F); S('triangle', NOTA(79), t + .12, .4, .28, F); }
+    else if (n === 'vermelho') { for (const [d, D] of [[0, .13], [.18, .5]]) { S('square', 2300, t + d, D, .06, F, 2360); this.ruido(t + d, D, .13, 2500, 'bandpass', F, 0, 8); } for (const [i, m] of [72, 76, 79, 84].entries()) S('triangle', NOTA(m), t + .1 + i * .08, i > 2 ? .5 : .18, .27, F); }
     else if (n === 'verde') { S('triangle', NOTA(79), t, .2, .2, F); S('triangle', NOTA(72), t + .12, .35, .2, F); }
     else if (n === 'tique') { S('square', 1250, t, .03, .07, F); }
     else if (n === 'apito') { for (const d of a.longo ? [0] : [0, .16]) { const o = this.osc('square', 2300, t + d, a.longo ? .7 : .12, .07, F, 2350); this.ruido(t + d, a.longo ? .7 : .12, .12, 2500, 'bandpass', F, 0, 8); } }
@@ -171,6 +176,30 @@ class Som {
     sil.forEach((s, i) => { const ult = i >= N - 2, d = ult ? .34 : .13, f0 = (ult ? 262 : 196) * (i === N - 1 ? .84 : 1) * k; this.vogal(F[s[0]].map(q => q * (k > 1 ? 1.12 : 1)), f0, t, d, 1.7 * v, i === N - 2); t += d * .94; });
   }
   vogal(f, f0, t, d, v, sobe) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * .92, t); o.frequency.linearRampToValueAtTime(f0 * (sobe ? 1.08 : 1), t + d * .4); o.frequency.linearRampToValueAtTime(f0 * .97, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .025); g.gain.setValueAtTime(v * .9, t + d * .75); g.gain.linearRampToValueAtTime(0, t + d); f.forEach((q, i) => { const b = c.createBiquadFilter(), k = c.createGain(); b.type = 'bandpass'; b.frequency.value = q; b.Q.value = 7; k.gain.value = i ? .55 : 1; o.connect(b); b.connect(k); k.connect(g); }); g.connect(this.fx); g.connect(this.sala); o.start(t); o.stop(t + d + .02); }
+  /* língua inventada: ninguém diz palavra nenhuma, mas dá para ouvir quem fala, a pergunta, o susto e a pausa da vírgula.
+     txt só dá o ritmo; f = altura da voz; max = segundos. Devolve quanto dura */
+  papo(txt, f = 160, { v = 1, max = 5, bravo = 0, solto = 0 } = {}) {
+    const c = this.ctx; if (!c || !this.ligado || c.state !== 'running') return 0; if (!solto) this.calarPapo(); const g = c.createGain(), eco = c.createGain(); g.gain.value = (this.vV ?? 1) * v * .55; eco.gain.value = .35; g.connect(this.mestre); g.connect(eco); eco.connect(this.sala); if (!solto) this.papoG = g;
+    const R = Math.random, k = f > 200 ? 1.16 : f < 130 ? .92 : 1, V = { a: [790, 1300], e: [480, 1950], i: [310, 2350], o: [480, 900], u: [340, 780] }, ditongo = ['a', 'e', 'i', 'o', 'u', 'ai', 'au', 'oi', 'ei', 'ui', 'ia', 'ua'], consoante = ['b', 'd', 'g', 'm', 'n', 'v', 'z', 'l', 'r', 'ch', 'p', 't', 'k', 'm', 'l', ''], P = String(txt).split(/\s+/).filter(Boolean), t0 = c.currentTime + .03; let t = t0, na = 0;
+    for (let i = 0; i < P.length && t - t0 < max; i++) {
+      const w = P[i], fim = /[.!?…]["»]?$/.test(w), perg = w.includes('?'), excl = w.includes('!') || bravo, N = Math.max(1, Math.min(3, (w.normalize('NFD').match(/[aeiou]+/gi) || []).length)), forte = R() < .4 || fim;
+      for (let s = 0; s < N && t - t0 < max; s++) {
+        const ult = s === N - 1, d = (ult && fim ? .24 : ult ? .135 : .095) * (.9 + R() * .25) * (bravo ? .85 : 1), q = ditongo[R() * ditongo.length | 0], a = V[q[0]], b = V[q[1] || q[0]], base = f * (1.12 - Math.min(.2, na * .022)) * (.93 + R() * .16) * (forte && s === Math.max(0, N - 2) ? 1.18 : 1) * (excl ? 1.12 : 1);
+        this.silaba(t, d, base, base * (ult && perg ? 1.4 : ult && fim ? .74 : .95 + R() * .1), a, b, k, consoante[R() * consoante.length | 0], (forte ? 1 : .78) * (bravo ? 1.15 : 1), g); t += d * .97; na++;
+      }
+      t += fim ? .16 : /[,;:]$/.test(w) ? .1 : .022; if (fim) na = 0;
+    }
+    return t - t0;
+  }
+  silaba(t, d, f0, f1, A, B, k, con, v, sai) {
+    const c = this.ctx, nasal = con === 'm' || con === 'n', chia = con === 'z' || con === 'ch' || con === 'v', bate = 'bdgptk'.includes(con) && con, ini = t + (nasal ? .035 : chia ? .045 : bate ? .018 : .008), o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime((f0 + f1) / 2 * 1.03, t + d * .5); o.frequency.linearRampToValueAtTime(f1, t + d);
+    g.gain.setValueAtTime(.0001, t); if (nasal) g.gain.linearRampToValueAtTime(v * .35, t + .012); g.gain.linearRampToValueAtTime(v, ini + .016); if (con === 'r') for (let i = 1; i < 3; i++) { g.gain.linearRampToValueAtTime(v * .25, ini + i * .024); g.gain.linearRampToValueAtTime(v, ini + i * .024 + .012); } g.gain.setValueAtTime(v * .85, t + Math.max(d * .72, ini - t + .066)); g.gain.linearRampToValueAtTime(.0001, t + Math.max(d, ini - t + .09));
+    const abre = 'pbm'.includes(con) && con ? .72 : 'kg'.includes(con) && con ? 1.18 : 1.08; for (let i = 0; i < 3; i++) { const q = c.createBiquadFilter(), n = c.createGain(), x = i < 2 ? A[i] * k : 2750 * k, y = i < 2 ? B[i] * k : 2850 * k; q.type = 'bandpass'; q.Q.value = [5, 9, 11][i]; q.frequency.setValueAtTime(i ? x * abre : nasal ? 260 : x * .7, t); q.frequency.linearRampToValueAtTime(x, ini + .03); q.frequency.linearRampToValueAtTime(y, t + d); n.gain.value = [1.15, .8, .35][i]; o.connect(q); q.connect(n); n.connect(g); }
+    g.connect(sai); o.start(t); o.stop(t + d + .1); if (chia) this.ruido(t, .06, con === 'v' ? .05 : .12, con === 'z' ? 5600 : con === 'ch' ? 3200 : 1500, 'bandpass', sai, 0, 1.6); else if (bate) this.ruido(t, .022, 'ptk'.includes(con) ? .3 : .14, { p: 700, b: 500, t: 3800, d: 2800, k: 1900, g: 1400 }[con], 'bandpass', sai, 0, 1.2);
+  }
+  calarPapo() { const g = this.papoG; this.papoG = null; if (g && this.ctx) { g.gain.setTargetAtTime(0, this.ctx.currentTime, .015); setTimeout(() => g.disconnect(), 150); } }
+  /* freguês resmungando dentro do carro: curtinho, baixo e sem atropelar quem está falando */
+  fregues(bravo, longe = 0) { const t = performance.now(); if (t - (this.tF || 0) < 650) return; this.tF = t; this.papo(['olá meu bem', 'ah oi oi', 'eba valeu', 'opa aqui'][Math.random() * 4 | 0] + (bravo ? '!' : Math.random() < .4 ? '?' : '.'), Math.random() < .5 ? 115 + Math.random() * 45 : 205 + Math.random() * 60, { v: .42 * (1 - longe * .5), max: .75, bravo, solto: 1 }); }
   fala(t, f) { const V = [[800, 1250], [480, 1900], [470, 880], [340, 760]]; this.vogal(V[Math.random() * 4 | 0], f * (.9 + Math.random() * .25), t, .075, .7); }
   voz(id, quem, vol = 1) { const u = VOZES[id + '_' + quem] || VOZES[id]; if (!u || !this.ligado) return false; try { this.calarVoz(); this.a = new Audio(u); this.a.volume = Math.min(1, (this.vV ?? 1) * vol); this.a.play().catch(() => {}); return true; } catch (e) { return false; } }
   gritar(item, quem, longe) { if (this.voz('grito_' + item, quem, longe ? .45 : 1)) return; const f = this.fx; if (!f || !this.ctx) return; const g = this.ctx.createGain(); g.gain.value = (this.vV ?? 1) * .8; g.connect(this.mestre); this.fx = g; this.efeito('grito', { txt: ITENS[item].grito, g: ELENCO_JOGO[quem].g, longe }); this.fx = f; }
