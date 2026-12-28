@@ -1,0 +1,54 @@
+# Olha a Água!
+
+Jogo em 3D para PC, que também roda no navegador. O jogador vende num farol brasileiro: no verde enche a caixa, no vermelho corre entre os carros e vende, e volta antes de abrir. Campanha de 7 mundos e reta final (45 fases), um chefe por mundo com golpe próprio e duelo final; partida rápida; dois jogadores no mesmo aparelho ou online, um contra o outro ou em dupla; modo sem fim. Três estrelas por fase e sete festas que se abrem com elas. Português e inglês. HTML, CSS e JavaScript puros, sem build.
+
+## Rodar
+- Navegador: abrir `index.html` com dois cliques, ou `npx serve .`.
+- Windows: pasta `pc/` (ver `pc/LEIAME.md`).
+- `node testes/robo.js 0.6 1` joga a campanha sem tela e mostra as contas; `node testes/robo.js 0.5 6` resume seis campanhas.
+- `node testes/duelo.js 30` põe os 8 personagens uns contra os outros; `node testes/dupla.js` mede até onde vai uma dupla fraca, média e forte; `node testes/lados.js` confere se os dois lados da rua são justos; `node testes/idioma.js` acha texto sem inglês; `node testes/estrelas.js 8` e `node testes/estrelas.js festas` mostram quanto cada estrela custa a um jogador médio e a um bom.
+
+## Arquivos
+| Arquivo | O que faz |
+|---|---|
+| `js/idioma.js` | `_('texto {0}', valor)`: português é o original, o inglês fica no dicionário `EN`. |
+| `js/dias.js` | Produtos, personagens, roupas, habilidades, golpes, mundos, fases, estrelas (`VALOR_ESTRELA`, `DESAFIOS`), festas (`FESTAS`), conquistas, preços, metas da dupla. Só dados. |
+| `js/conversas.js` | A história, em português e inglês. Chaves explicadas no topo. |
+| `js/rua.js` | Regras: trânsito, farol, pedidos, motos, novidades de cada lugar, golpes de chefe, passar mercadoria. Não desenha. |
+| `js/cerebro.js` | Inteligência do rival. Nível de 0 a 1; usa os mesmos comandos do jogador e sabe fugir de onda e de golpe. |
+| `js/rede.js` | Online: o anfitrião roda a rua e manda um retrato 15 vezes por segundo. |
+| `js/cena.js` | Three.js: câmera, luz, balões, efeitos, quem está em cena. |
+| `js/telas.js` | Menus, mapa, campanhas guardadas, escolha, depósito, camelódromo, balanço, conversa, painel do jogo. |
+| `js/comando.js` | Teclado e controle no jogo e nos menus; nomes das teclas e botões na tela. |
+| `js/jogo.js` | Progresso, campanha, partidas, saguão online, eventos e o laço. |
+| `js/modelos.js` | Carros, bonde, os 8 personagens com roupa por peça e traje de gala, pedestres, ícones, retratos. |
+| `js/cenario.js` | Os 7 lugares, luz por hora do dia, clima, festas, onda, cancelas, loja, apagão. |
+| `js/som.js`, `js/gravacoes.js` | Música por lugar e efeitos sintetizados; o que for gravado entra em `gravacoes.js`. |
+| `js/base3d.js`, `js/three.js` | Montador de malhas; Three.js r180 (MIT, não editar). |
+| `fotos/fase1.jpg` a `fase45.jpg` | Foto de cada fase, usada na prévia "Amanhã" e no mapa. Mudou o visual de uma fase: `testes/fotos.py` refaz (precisa de Playwright). `festa1.jpg` a `festa7.jpg` são das festas: `testes/fotos_festas.py`. |
+| `ferramentas/gravar.mjs` | Grava vozes e músicas no ElevenLabs a partir de `ferramentas/roteiro.mjs`. |
+
+## Regras do jogo que não podem quebrar
+- Mercadoria vale só para a fase e só é cobrada se a fase terminar (`P.pago`). O que sobra vira crédito (`haver`), menos o que tem `perde`.
+- Roupas, habilidades e jeitinhos ficam até o fim da campanha e mudam o personagem.
+- O chefe entra na fase 3 de cada mundo (na avenida, na 5) com a verba do mundo. A fase 6 é o duelo final: quem perde repete só ela, com o dinheiro de antes; cada derrota seguida cansa um pouco o chefe.
+- O primeiro mundo já tem uma fase de festa (Dia de jogo, a 5ª): variedade logo no começo é o que faz a pessoa querer a próxima fase. O balanço sempre mostra a prévia da fase seguinte.
+- Todo golpe avisa 1,5 segundo antes e tem saída. Um por sinal, dois a partir do quarto.
+- Encostado num carro, a pessoa está segura de moto, onda, torcida e patins.
+- Se o jogador escolhe um chefe, o Dinho assume o mundo dele e copia o golpe do mundo anterior.
+- Cada fase tem três estrelas: dinheiro (ou vencer o duelo), desafio do dia e capricho (ou vencer o rival). `P.estrelas[i]` guarda quais foram ganhas (bits 1, 2 e 4) e estrela ganha não se perde. Um jogador médio faz umas 87 das 135; um bom, umas 107.
+- Festa abre com 12 estrelas no mundo, não tem rival nem depósito, usa `i` de 100 a 106 e paga um terço ao jogador. Também cai em uma de cada quatro rodadas das partidas de dois.
+- Nas partidas, "Sorteado" troca de lugar a cada rodada e nenhuma fase repete.
+- Em dupla, cada calçada recebe metade dos produtos (`metades`), e a meta sai dos pedidos do dia (`META_DUPLA`).
+
+## Regras do projeto
+1. Mudou `dias.js`, `rua.js` ou `cerebro.js`: rode os testes. Um jogador 0.5 vence de metade a dois terços das fases com chefe e nenhuma campanha trava; cada personagem vence de 40% a 60% no começo, no meio e no fim.
+2. Visual segue `docs/DIRECAO_DE_ARTE.md` e `docs/CONTRATO_V3.md`: cartaz de feira, letreiro popular, nada de marca real.
+3. Texto novo: português com acento dentro de `_()`, e a tradução em `EN`. Diga "clique": no celular vira "toque" sozinho.
+4. O PC é o alvo. A nitidez se ajusta em `Cena.NIVEIS` e `folga()`. As fileiras de carros precisam aparecer inteiras: quem cuida é `Cena.encaixar()`.
+5. Progresso na chave `olhaagua.v1`, formato `v: 3` (opções soltas, três campanhas em `vagas`). Se mudar o formato, converta o antigo em `converter()`.
+6. O retrato da rua no online tem limite de 4 KB (hoje chega a 2,1 KB).
+
+## Falta
+- Gravar vozes e músicas: `docs/VOZES.md`.
+- Steam: conta, número do jogo, conquistas cadastradas com os mesmos `id` de `CONQUISTAS` e o online pela rede da Steam. Para o online, `window.NATIVO.sala` precisa de um objeto com os métodos de `SalaLocal` (`presence`, `peers`, `onPeers`, `join`, `leave`).

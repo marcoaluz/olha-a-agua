@@ -1,0 +1,137 @@
+'use strict';
+/* OLHA A ÁGUA! · som.js — música, buzina, caixa registradora e gogó, tudo sintetizado.
+   Se js/gravacoes.js listar um MP3 para o momento, ele toca no lugar do som sintetizado. */
+const NOTA = m => 440 * Math.pow(2, (m - 69) / 12);
+// harmonia: [baixo, acorde do cavaco]
+const HARM = [[43, [62, 67, 71, 76]], [43, [62, 67, 71, 74]], [40, [62, 68, 71, 76]], [40, [62, 68, 71, 74]], [45, [60, 64, 69, 76]], [45, [60, 67, 69, 72]], [38, [60, 66, 69, 74]], [38, [60, 66, 72, 74]]];
+const TELECO = [1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1, 0], CAVACO = [1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0];
+const ASSOBIO = [[0, 74, 3], [3, 76, 3], [6, 79, 4], [12, 78, 2], [14, 76, 2], [16, 74, 6], [24, 71, 4], [28, 74, 4], [32, 76, 3], [35, 74, 3], [38, 71, 4], [44, 68, 4], [48, 71, 10], [64, 72, 3], [67, 76, 3], [70, 81, 6], [78, 79, 2], [80, 76, 6], [88, 72, 4], [92, 76, 4], [96, 74, 3], [99, 72, 3], [102, 69, 4], [108, 66, 4], [112, 67, 14]];
+
+/* cada lugar tem o seu ritmo. h: harmonia [baixo, acorde] por compasso · ch: acorde · bx: baixo · gr, ca, ag: grave, caixa e agudo em 16 passos · m: melodia [passo, nota, duração] em 4 compassos */
+const F16 = s => [...s].map(c => +c || 0), RITMOS = {
+  orla: { bpm: 84, h: [[45, [60, 64, 67, 71]], [38, [60, 65, 69, 72]], [43, [59, 65, 69, 74]], [36, [60, 64, 67, 71]]], ch: F16('1001001000100100'), bx: F16('1000001010000010'), gr: F16('1000000010000000'), ca: F16('0001001000010010'), ag: F16('1111111111111111'), cor: 'corda', lead: 'assobio', m: [[4, 76, 6], [12, 74, 3], [16, 72, 8], [28, 69, 3], [32, 71, 6], [40, 74, 5], [48, 72, 12]] },
+  centro: { bpm: 104, h: [[40, [59, 64, 67, 74]], [40, [59, 64, 67, 74]], [45, [60, 64, 67, 74]], [47, [59, 63, 69, 74]]], ch: F16('0010010000100100'), bx: F16('1001001010010110'), gr: F16('1000001010010000'), ca: F16('0000100000001000'), ag: F16('1010101110101011'), cor: 'metal', lead: 'metal', m: [[0, 76, 2], [3, 79, 2], [6, 76, 3], [16, 74, 2], [19, 71, 5], [32, 72, 2], [35, 76, 2], [38, 79, 4], [48, 78, 3], [52, 75, 3], [56, 71, 6]] },
+  feira: { bpm: 108, h: [[43, [62, 67, 71]], [43, [62, 67, 71]], [38, [62, 66, 69]], [43, [62, 67, 71]]], ch: F16('0010001000100010'), bx: F16('1000001000100000'), gr: F16('1000001000100000'), ca: F16('0010000100000001'), ag: F16('1012101210121012'), cor: 'sanfona', lead: 'sanfona', m: [[0, 74, 3], [3, 76, 1], [4, 77, 2], [6, 76, 2], [8, 74, 4], [12, 71, 4], [16, 74, 2], [18, 71, 2], [20, 67, 8], [32, 72, 3], [35, 74, 1], [36, 72, 2], [38, 69, 2], [40, 66, 6], [48, 67, 3], [51, 71, 1], [52, 74, 2], [54, 71, 2], [56, 67, 6]] },
+  pedagio: { bpm: 92, h: [[43, [59, 62, 67, 71]], [36, [60, 64, 67, 72]], [38, [57, 62, 66, 69]], [43, [59, 62, 67, 71]]], ch: F16('1010110110101101'), bx: F16('1000000010000000'), gr: F16('1000000010000000'), ca: F16('0000100000001000'), ag: F16('0010001000100010'), cor: 'viola', lead: 'viola', m: [[0, 71, 4], [4, 74, 4], [8, 79, 6], [16, 76, 4], [20, 72, 4], [24, 76, 6], [32, 74, 4], [36, 69, 4], [40, 66, 6], [48, 67, 10]] },
+  estadio: { bpm: 118, h: [[43, [62, 67, 71]], [48, [60, 64, 67]], [43, [62, 67, 71]], [50, [62, 66, 69]]], ch: F16('1000000010001010'), bx: F16('1000100010001000'), gr: F16('1000101010001010'), ca: F16('0010110100101101'), ag: F16('1111111111111111'), cor: 'metal', lead: 'metal', m: [[0, 67, 2], [2, 67, 2], [4, 71, 2], [6, 74, 5], [16, 72, 2], [18, 72, 2], [20, 76, 2], [22, 79, 5], [32, 74, 2], [34, 74, 2], [36, 71, 2], [38, 67, 5], [48, 69, 3], [52, 74, 3], [56, 74, 6]] },
+  ladeira: { bpm: 88, h: [[38, [57, 62, 65, 69]], [36, [55, 60, 64, 67]], [34, [58, 62, 65, 70]], [45, [57, 61, 64, 69]]], ch: F16('1000100010001000'), bx: F16('1000001000101000'), gr: F16('1001001000101000'), ca: F16('0000100000001010'), ag: F16('1010110110101101'), cor: 'corda', lead: 'flauta', m: [[0, 74, 5], [6, 77, 2], [8, 76, 3], [12, 74, 3], [16, 72, 8], [26, 74, 4], [32, 70, 4], [36, 74, 4], [40, 77, 6], [48, 76, 5], [54, 73, 6]] },
+  duelo: { bpm: 126, h: [[45, [60, 64, 69]], [45, [60, 64, 69]], [41, [60, 65, 69]], [40, [59, 64, 68]]], ch: F16('1001001010010010'), bx: F16('1011101110111011'), gr: F16('1000100010001000'), ca: F16('0010101100101011'), ag: F16('1111111111111111'), cor: 'metal', lead: 'metal', m: [[0, 69, 2], [3, 72, 2], [6, 76, 5], [16, 75, 2], [19, 76, 2], [22, 72, 5], [32, 77, 2], [35, 76, 2], [38, 72, 5], [48, 71, 2], [50, 72, 2], [52, 74, 2], [54, 76, 6]] },
+};
+class Som {
+  constructor() { this.ligado = true; this.ctx = null; this.modo = null; this.p = 0; this.animo = 0; }
+  iniciar(fora) {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume?.(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC && !fora) return; const c = this.ctx = fora || new AC();
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -15; comp.ratio.value = 5; comp.attack.value = .004; comp.release.value = .16;
+    this.mestre = c.createGain(); this.mestre.gain.value = this.ligado ? .9 : 0; this.mestre.connect(comp); comp.connect(c.destination);
+    this.mus = c.createGain(); this.mus.gain.value = this.vM ?? .6; this.mus.connect(this.mestre); this.fx = c.createGain(); this.fx.gain.value = this.vE ?? .75; this.fx.connect(this.mestre);
+    this.rui = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); { const d = this.rui.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const n = c.sampleRate * .9 | 0, ir = c.createBuffer(2, n, c.sampleRate); for (let h = 0; h < 2; h++) { const d = ir.getChannelData(h); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.4); }
+    this.sala = c.createConvolver(); this.sala.buffer = ir; const gs = c.createGain(); gs.gain.value = .28; this.sala.connect(gs); gs.connect(this.mestre);
+    this.cordas = [55, 67, 76].map(m => ({ m, b: this.corda(NOTA(m)) }));
+    // rua ao fundo
+    const s = c.createBufferSource(); s.buffer = this.rui; s.loop = true; const f = this.fRua = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260; const g = this.gRua = c.createGain(); g.gain.value = 0; s.connect(f); f.connect(g); g.connect(this.mestre); s.start();
+    const s2 = c.createBufferSource(); s2.buffer = this.rui; s2.loop = true; const f2 = c.createBiquadFilter(); f2.type = 'highpass'; f2.frequency.value = 2600; const g2 = this.gChuva = c.createGain(); g2.gain.value = 0; s2.connect(f2); f2.connect(g2); g2.connect(this.mestre); s2.start();
+    this.prox = c.currentTime + .1; if (!fora) setInterval(() => this.agenda(), 40);
+  }
+  corda(f) { const c = this.ctx, sr = c.sampleRate, N = Math.round(sr / f), len = sr * .7 | 0, b = c.createBuffer(1, len, sr), d = b.getChannelData(0), r = new Float32Array(N); let lp = 0; for (let i = 0; i < N; i++) { lp += ((Math.random() * 2 - 1) - lp) * .8; r[i] = lp; } let k = 0; for (let i = 0; i < len; i++) { const a = r[k], z = r[(k + 1) % N]; d[i] = a; r[k] = (a + z) * .5 * .988; k = (k + 1) % N; } for (let i = 0; i < 300; i++) d[len - 1 - i] *= i / 300; return b; }
+  alternar() { this.ligado = !this.ligado; if (this.faixaM) this.faixaM.volume = this.ligado ? this.vM / .86 : 0; if (this.ctx) this.mestre.gain.setTargetAtTime(this.ligado ? .9 : 0, this.ctx.currentTime, .05); return this.ligado; }
+  tocar(modo) { if (this.modo === modo) return; this.modo = modo; if (this.ctx) this.prox = Math.max(this.prox, this.ctx.currentTime + .05); this.trilha(); }
+  volumes(p) { this.vM = p.volM * .86; this.vE = p.volE * .94; this.vV = p.volV; if (this.ctx) { this.mus.gain.setTargetAtTime(this.gravada ? 0 : this.vM, this.ctx.currentTime, .1); this.fx.gain.setTargetAtTime(this.vE, this.ctx.currentTime, .1); } if (this.faixaM) this.faixaM.volume = this.ligado ? p.volM : 0; }
+  lugar(id) { if (this.onde === id) return; this.onde = id; this.trilha(); }
+  /* se houver música gravada para o momento, ela toca no lugar da sintetizada */
+  trilha() { const M = this.modo, k = M === 'menu' || M === 'festa' ? M : this.onde === 'duelo' ? 'duelo' : this.onde, u = MUSICAS[k]; if (!u) { if (this.faixaM) this.faixaM.pause(); this.faixaM = null; if (this.gravada) { this.gravada = null; if (this.ctx) this.mus.gain.value = this.vM; } return; } if (this.gravada === u) return; if (this.faixaM) this.faixaM.pause(); this.gravada = u; if (this.ctx) this.mus.gain.value = 0; try { this.faixaM = new Audio(u); this.faixaM.loop = true; this.faixaM.volume = this.ligado ? (this.vM ?? .6) / .86 : 0; this.faixaM.play().catch(() => {}); } catch (e) {} }
+  rua(mov, chuva, mar = 0) { if (!this.ctx) return; const t = this.ctx.currentTime; this.gRua.gain.setTargetAtTime(.05 + mov * .16, t, .3); this.fRua.frequency.setTargetAtTime(180 + mov * 420, t, .3); this.gChuva.gain.setTargetAtTime(chuva * .05, t, .6); if (mar) this.gRua.gain.setTargetAtTime(.07 + mov * .13 + .06 * Math.max(0, Math.sin(t * .9)), t, .5); }
+
+  /* ---------- samba ---------- */
+  agenda(ate) {
+    const c = this.ctx; if (!this.modo || (!ate && c.state !== 'running')) return; const bpm = { menu: 96, calcada: 100, venda: 112, loja: 92, noite: 100, apagao: 118, festa: 116 }[this.modo] || 100, R = this.ritmo(), dp = 60 / (R ? R.bpm * bpm / 106 : bpm) / 4; if (this.gravada) { this.prox = c.currentTime + .1; return; }
+    if (this.prox < c.currentTime - .4) this.prox = c.currentTime + .05; const fim = ate ?? c.currentTime + .17; while (this.prox < fim) { this.passo(this.p, this.prox, dp); this.prox += dp; this.p = (this.p + 1) % 256; }
+  }
+  ritmo() { const M = this.modo; return M === 'menu' || M === 'festa' || M === 'apagao' ? null : RITMOS[this.onde] || null; }
+  passoR(R, p, t, dp) {
+    const s = p % 16, bar = (p >> 4) % 4, [b, ac] = R.h[bar], M = this.modo, cheio = M === 'venda' || this.onde === 'duelo' && M !== 'loja', v = cheio ? 1 : .72; t += (s % 2) * dp * .08;
+    if (R.gr[s]) this.surdo(t, (s ? .6 : .85) * v, s ? 74 : 62); if (R.ca[s] && (cheio || s % 8 === 4)) this.tamb(t, .2 * v); if (R.ag[s]) this.pand(t, R.ag[s] > 1 ? 3 : s % 4, (s % 4 === 0 ? .75 : .38) * v * .8);
+    if (R.bx[s]) this.bx(NOTA(b + (s > 7 && s % 4 ? 7 : 0)), t, dp * 1.9, .34 * v); if (R.ch[s]) ac.forEach((m, i) => this.timbre(R.cor, m, t + i * .008, dp * 1.8, .15 * v)); if (cheio && (p >> 6) % 2 === 1 || M === 'noite') for (const [q, m, d] of R.m) if (q === p % 64) this.timbre(R.lead, m, t, d * dp * .92, .5, 1);
+    if (cheio && this.animo > 3 && (s === 4 || s === 10)) this.cuica(t, .1);
+  }
+  timbre(q, m, t, d, v, solo) {
+    if (q === 'corda') return this.pin(m, t, v * 1.1); if (q === 'viola') { this.pin(m, t, v); this.pin(m + 12, t + .012, v * .5); return; } if (q === 'assobio') return this.assobio(m, t, d, .075); if (q === 'flauta') { this.osc('sine', NOTA(m), t, d, .11, this.mus, 0, .04); this.osc('triangle', NOTA(m), t, d, .04, this.sala, 0, .04); this.ruido(t, d * .6, .012, NOTA(m) * 2, 'bandpass', this.mus); return; }
+    if (q === 'sanfona') { for (const k of [1, 1.006, .5]) this.osc('sawtooth', NOTA(m) * k, t, d, solo ? .05 : .022, this.mus, 0, .02); return; } this.osc('sawtooth', NOTA(m) * .985, t, d, solo ? .075 : .026, this.mus, NOTA(m), .012); this.osc('square', NOTA(m), t, d, solo ? .035 : .012, this.mus, 0, .012); // metal
+  }
+  passo(p, t, dp) {
+    const R = this.ritmo(); if (R) return this.passoR(R, p, t, dp);
+    const M = this.modo, s = p % 16, bar = (p >> 4) % 8, [bx, ac] = HARM[bar], cheio = M === 'venda' || M === 'festa' || M === 'apagao', calmo = M === 'loja' || M === 'calcada', v = cheio ? 1 : calmo ? .7 : .85; t += (s % 2) * dp * .1 + (s % 4 === 3 ? dp * .04 : 0);
+    if (s === 0 || s === 8) this.surdo(t, s === 8 ? .85 * v : .42 * v, s === 8 ? 62 : 84); if (cheio && (s === 14 || s === 6)) this.surdo(t, .25, 84);
+    this.pand(t, s, (s % 4 === 0 ? .8 : s % 4 === 3 ? .6 : .32) * v * .8); if (TELECO[(s + (bar % 2) * 2) % 16] && (cheio || M === 'menu' || M === 'noite')) this.tamb(t, (s % 4 === 0 ? .5 : .8) * (cheio ? .2 : .11));
+    if (CAVACO[s]) ac.forEach((m, i) => this.pin(m + (M === 'noite' ? 0 : 0), t + i * .007, (s % 8 === 0 ? .2 : .14) * v)); if (s === 0 || s === 3 || s === 8 || s === 11 || s === 14 && cheio) this.bx(NOTA(bx + (s === 8 || s === 11 ? 7 - (bar % 2) * 3 : 0) - (s === 14 ? -12 : 0)), t, dp * (s % 8 === 0 ? 2.6 : 1.6), .34 * v);
+    const vz = p >> 7; if (M === 'menu' || M === 'festa' || vz && !calmo) for (const [q, m, d] of ASSOBIO) if (q === p % 128) this.assobio(m, t, d * dp * .9, M === 'festa' ? .1 : .075); if (cheio && this.animo > 3 && (s === 4 || s === 10)) this.cuica(t, .1);
+  }
+  env(g, t, a, v, d) { g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+  osc(tipo, f, t, d, v, sai, f2, a = .005) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); this.env(g, t, a, v, d); o.connect(g); g.connect(sai); o.start(t); o.stop(t + d + a + .05); return g; }
+  ruido(t, d, v, f, tipo, sai, f2, Q = 1) { const c = this.ctx, n = c.createBufferSource(), q = c.createBiquadFilter(), g = c.createGain(); n.buffer = this.rui; q.type = tipo; q.Q.value = Q; q.frequency.setValueAtTime(f, t); if (f2) q.frequency.exponentialRampToValueAtTime(f2, t + d); this.env(g, t, Math.min(.01, d * .2), v, d); n.connect(q); q.connect(g); g.connect(sai); n.start(t, Math.random()); n.stop(t + d + .05); }
+  surdo(t, v, f) { this.osc('sine', f * 1.6, t, .34, v * .8, this.mus, f * .85); this.ruido(t, .03, v * .15, 300, 'lowpass', this.mus); }
+  pand(t, s, v) { this.ruido(t, s % 4 === 3 ? .07 : .035, v * .11, 7200, 'highpass', this.mus); if (s % 8 === 0 || s % 8 === 6) this.osc('sine', 230, t, .07, v * .16, this.mus, 150); }
+  tamb(t, v) { this.osc('triangle', 920, t, .045, v, this.mus, 560); this.ruido(t, .02, v * .7, 3000, 'bandpass', this.mus); }
+  pin(m, t, v) { const c = this.ctx, k = this.cordas.reduce((a, b) => Math.abs(b.m - m) < Math.abs(a.m - m) ? b : a), s = c.createBufferSource(), g = c.createGain(); s.buffer = k.b; s.playbackRate.value = Math.pow(2, (m - k.m) / 12); g.gain.value = v; s.connect(g); g.connect(this.mus); g.connect(this.sala); s.start(t); }
+  bx(f, t, d, v) { const g = this.osc('triangle', f, t, d, v, this.mus, 0, .01); this.osc('sine', f * 2, t, d * .5, v * .25, this.mus); }
+  assobio(m, t, d, v) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain(), f = NOTA(m + 12); o.frequency.setValueAtTime(f * .94, t); o.frequency.exponentialRampToValueAtTime(f, t + .06); l.frequency.value = 5.6; lg.gain.value = f * .007; l.connect(lg); lg.connect(o.frequency); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .05); g.gain.setValueAtTime(v, t + Math.max(.06, d - .06)); g.gain.linearRampToValueAtTime(0, t + d + .05); o.connect(g); g.connect(this.mus); g.connect(this.sala); o.start(t); l.start(t); o.stop(t + d + .1); l.stop(t + d + .1); }
+  cuica(t, v) { this.osc('sawtooth', 320, t, .12, v * .6, this.mus, 560); this.osc('sawtooth', 560, t + .13, .1, v * .5, this.mus, 380); }
+
+  /* ---------- efeitos ---------- */
+  efeito(n, a = {}) {
+    if (!this.ctx || !this.ligado || this.ctx.state !== 'running') return; const t = this.ctx.currentTime + .005, F = this.fx, S = (...x) => this.osc(...x);
+    if (n === 'venda') { const k = Math.min(7, (a.seq || 1) - 1), b = 79 + [0, 2, 4, 5, 7, 9, 11, 12][k]; S('triangle', NOTA(b), t, .12, .3, F); S('triangle', NOTA(b + 5), t + .07, .3, .3, F); this.ruido(t + .05, .12, .1, 6500, 'highpass', F); if (a.verde) { S('triangle', NOTA(b + 12), t + .15, .4, .28, F); } }
+    else if (n === 'pedido') { S('sine', 620, t, .09, .13, F, 940); }
+    else if (n === 'desistiu') { S('triangle', 330, t, .22, .14, F, 170); }
+    else if (n === 'buzina') { const f = a.f || 330 + Math.random() * 150; for (const m of [1, 1.26]) S('sawtooth', f * m, t, a.d || .3, .15, F); }
+    else if (n === 'buzinaAr') { for (const f of [466, 587, 740]) S('sawtooth', f, t, .75, .3, F, f * .98); this.ruido(t, .7, .3, 1800, 'bandpass', F); }
+    else if (n === 'bibi') { for (const d of [0, .14]) { S('square', 720, t + d, .08, .08, F); S('square', 905, t + d, .08, .06, F); } }
+    else if (n === 'batida') { this.ruido(t, .16, .4, 900, 'bandpass', F, 200); S('triangle', 240, t, .3, .3, F, 70); }
+    else if (n === 'pegou') { S('sine', 430, t, .05, .2, F, 760); this.ruido(t, .05, .12, 2600, 'bandpass', F); }
+    else if (n === 'toque') { S('sine', 700, t, .05, .16, F, 900); }
+    else if (n === 'nao') { S('square', 190, t, .1, .09, F); S('square', 150, t + .1, .14, .09, F); }
+    else if (n === 'vidro') { this.ruido(t, .28, .08, 900, 'bandpass', F, 1900, 4); }
+    else if (n === 'vermelho') { S('triangle', NOTA(72), t, .2, .25, F); S('triangle', NOTA(79), t + .12, .4, .28, F); }
+    else if (n === 'verde') { S('triangle', NOTA(79), t, .2, .2, F); S('triangle', NOTA(72), t + .12, .35, .2, F); }
+    else if (n === 'tique') { S('square', 1250, t, .03, .07, F); }
+    else if (n === 'apito') { for (const d of a.longo ? [0] : [0, .16]) { const o = this.osc('square', 2300, t + d, a.longo ? .7 : .12, .07, F, 2350); this.ruido(t + d, a.longo ? .7 : .12, .12, 2500, 'bandpass', F, 0, 8); } }
+    else if (n === 'trovao') { this.ruido(t, 2, .5, 240, 'lowpass', F, 50); }
+    else if (n === 'derreteu') { S('sine', 900, t, .5, .16, F, 180); }
+    else if (n === 'moeda') { S('triangle', NOTA(88), t, .06, .16, F); S('triangle', NOTA(93), t + .05, .16, .16, F); }
+    else if (n === 'estrela') { [79, 83, 86, 91].forEach((m, i) => { this.pin(m, t + i * .055, .55); S('triangle', NOTA(m), t + i * .055, .3, .12, F); }); this.ruido(t + .16, .3, .07, 7000, 'highpass', F); }
+    else if (n === 'ganhou') [67, 71, 74, 79, 83, 86].forEach((m, i) => { this.pin(m, t + i * .08, .5); S('triangle', NOTA(m), t + i * .08, .4, .13, F); });
+    else if (n === 'perdeu') [67, 63, 60, 55].forEach((m, i) => S('triangle', NOTA(m), t + i * .16, .3, .2, F));
+    else if (n === 'papel') this.ruido(t, .12, .14, 3400, 'bandpass', F, 1300);
+    else if (n === 'grito') this.gogo(t, a.txt || 'olha a água', a.g === 'f' ? 1.42 : 1, a.longe ? .4 : 1);
+    else if (n === 'onda') { this.ruido(t, 2.4, .5, 300, 'bandpass', F, 1500, .7); this.ruido(t + 1.2, 1.4, .3, 2400, 'highpass', F); }
+    else if (n === 'corneta') { for (const d of [0, .16, .32]) for (const f of [233, 294, 349]) S('sawtooth', f, t + d, d > .3 ? .5 : .12, .12, F); }
+    else if (n === 'gol') { this.ruido(t, 2.6, .5, 900, 'bandpass', F, 1500, .6); for (const f of [392, 494, 587]) S('sawtooth', f, t + .1, 1.4, .07, F, f * 1.05); this.efeito('corneta'); }
+    else if (n === 'golpe') { for (const [i, m] of [57, 60, 66].entries()) S('sawtooth', NOTA(m), t + i * .09, .3, .2, F, NOTA(m) * 1.02); this.ruido(t, .5, .25, 400, 'bandpass', F, 2400); }
+    else if (n === 'patins') { this.ruido(t, 1.8, .45, 1200, 'bandpass', F, 3600, 3); }
+    else if (n === 'caixote') { S('sine', 140, t, .3, .6, F, 45); this.ruido(t, .25, .55, 500, 'bandpass', F, 180); this.ruido(t + .08, .2, .3, 1900, 'bandpass', F); }
+    else if (n === 'passe') { this.ruido(t, .3, .3, 600, 'bandpass', F, 2600, 2); S('sine', 420, t, .25, .14, F, 900); }
+    else if (n === 'cancelaPed') { S('square', 660, t, .06, .07, F); S('square', 660, t + .12, .06, .07, F); this.ruido(t, .5, .14, 500, 'bandpass', F, 900); }
+    else if (n === 'cancela') { S('triangle', 520, t, .1, .16, F, 300); S('triangle', 390, t + .08, .12, .14, F, 230); }
+    else if (n === 'compra') { this.efeito('venda', { seq: 4 }); this.ruido(t + .02, .2, .16, 2600, 'bandpass', F, 900); }
+    else if (n === 'pique') { S('sawtooth', 220, t, .35, .3, F, 880); this.ruido(t, .4, .45, 700, 'bandpass', F, 3200); }
+    else if (n === 'figa') { for (const [i, m] of [76, 83, 88].entries()) S('sine', NOTA(m), t + i * .05, .5, .14, F); }
+    else if (n === 'simpatia') { for (const [i, m] of [71, 74, 79, 83].entries()) this.pin(m, t + i * .07, .45); }
+    else if (n === 'banana') { S('sine', 500, t, .16, .45, F, 240); this.ruido(t + .12, .07, .4, 700, 'bandpass', F); }
+    else if (n === 'chiclete') { S('sine', 180, t, .2, .3, F, 420); S('sine', 420, t + .2, .1, .16, F, 200); }
+    else if (n === 'escorrega') { S('sine', 1500, t, .42, .22, F, 260); this.osc('sine', 120, t + .42, .25, .5, F, 50); this.ruido(t + .42, .12, .3, 600, 'lowpass', F); }
+    else if (n === 'fala') this.fala(t, a.f || 150);
+  }
+  /* gogó de vendedor: vogais por formantes, na melodia de pregão */
+  gogo(t, txt, k = 1, v = 1) {
+    const F = { a: [800, 1250], e: [480, 1900], i: [320, 2300], o: [470, 880], u: [340, 760] }, sil = txt.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').match(/[aeiou]+/g) || ['o'], N = sil.length;
+    sil.forEach((s, i) => { const ult = i >= N - 2, d = ult ? .34 : .13, f0 = (ult ? 262 : 196) * (i === N - 1 ? .84 : 1) * k; this.vogal(F[s[0]].map(q => q * (k > 1 ? 1.12 : 1)), f0, t, d, 1.7 * v, i === N - 2); t += d * .94; });
+  }
+  vogal(f, f0, t, d, v, sobe) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * .92, t); o.frequency.linearRampToValueAtTime(f0 * (sobe ? 1.08 : 1), t + d * .4); o.frequency.linearRampToValueAtTime(f0 * .97, t + d); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .025); g.gain.setValueAtTime(v * .9, t + d * .75); g.gain.linearRampToValueAtTime(0, t + d); f.forEach((q, i) => { const b = c.createBiquadFilter(), k = c.createGain(); b.type = 'bandpass'; b.frequency.value = q; b.Q.value = 7; k.gain.value = i ? .55 : 1; o.connect(b); b.connect(k); k.connect(g); }); g.connect(this.fx); g.connect(this.sala); o.start(t); o.stop(t + d + .02); }
+  fala(t, f) { const V = [[800, 1250], [480, 1900], [470, 880], [340, 760]]; this.vogal(V[Math.random() * 4 | 0], f * (.9 + Math.random() * .25), t, .075, .7); }
+  voz(id, quem, vol = 1) { const u = VOZES[id + '_' + quem] || VOZES[id]; if (!u || !this.ligado) return false; try { this.calarVoz(); this.a = new Audio(u); this.a.volume = Math.min(1, (this.vV ?? 1) * vol); this.a.play().catch(() => {}); return true; } catch (e) { return false; } }
+  gritar(item, quem, longe) { if (this.voz('grito_' + item, quem, longe ? .45 : 1)) return; const f = this.fx; if (!f || !this.ctx) return; const g = this.ctx.createGain(); g.gain.value = (this.vV ?? 1) * .8; g.connect(this.mestre); this.fx = g; this.efeito('grito', { txt: ITENS[item].grito, g: ELENCO_JOGO[quem].g, longe }); this.fx = f; }
+  /* reações só existem gravadas: tombo, venda, golpe, vitoria, derrota */
+  reage(tipo, quem) { const t = Date.now(); if (t - (this.tR || 0) < 2500) return; if (this.voz(tipo, quem)) this.tR = t; }
+  calarVoz() { if (this.a) { this.a.pause(); this.a = null; } }
+}

@@ -1,0 +1,4 @@
+.godot/
+construido/
+*.tmp
+*.env

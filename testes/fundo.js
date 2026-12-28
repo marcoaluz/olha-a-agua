@@ -1,0 +1,12 @@
+// todo pedido, de qualquer fileira, precisa ser alcançável e vendável, dos dois lados e no controle manual
+const { estoqueRival } = require('./robo.js'); const fil = {}; let ruim = 0, manual = 0, mt = 0;
+for (const di of [2, 9, 15, 18]) for (let s = 1; s <= 6; s++) for (const lado of [0, 1]) {
+  const js = [0, 1].map(() => { const j = montarJogador({ quem: 'dinho', equip: { caixa: 3 }, hab: {}, tem: {} }); estoqueRival(j, DIAS[di]); return j; }), r = new Rua({ ...DIAS[di], motos: 0, verm: 90 }, js, s * 7 + di, { modo: 'duelo' }), v = r.v[lado]; let alvo = null, t0 = 0; const feitos = new Set();
+  while (r.t < 100 && r.farol < 2) { r.passo(); r.ev.length = 0; for (const p of r.todosPedidos()) p.t = p.max; if (r.fase !== 'vermelho') continue;
+    if (!alvo) { const l = r.todosPedidos().filter(p => p.est === 'espera' && !feitos.has(p.id)); if (l.length) { l.sort((a, b) => a.car.z - b.car.z); alvo = l[0]; t0 = r.t; r.tocar(v, alvo); } }
+    else if (alvo.est === 'feito') { const k = Math.round(-alvo.car.z / 6); fil[k] = (fil[k] || 0) + 1; feitos.add(alvo.id); alvo = null; } else if (r.t - t0 > 22) { ruim++; console.log('NÃO DEU', DIAS[di].nome, alvo.car.tipo, alvo.car.z.toFixed(1), v.est, v.x.toFixed(1), v.z.toFixed(1)); feitos.add(alvo.id); r.cancelar(v); alvo = null; } }
+}
+console.log('vendas por fileira (0 = frente):', JSON.stringify(fil), 'falhas', ruim);
+// manual: um "polegar" simples aponta para o cliente
+for (let s = 1; s <= 12; s++) { const j = montarJogador({ quem: 'dinho', equip: { caixa: 3 }, hab: {}, tem: {} }); estoqueRival(j, DIAS[2]); const r = new Rua({ ...DIAS[2], motos: 0 }, [j], s * 13), v = r.eu; v.manual = true; while (!r.fim && r.t < 120) { r.passo(); r.ev.length = 0; if (r.fase === 'verde') { if (v.naBase()) { r.guiar(v, 0, 0); r.encher(v); } else r.guiar(v, 6.7 - v.x > .3 && v.z > 1.2 ? 1 : 0, v.z < 1.4 ? 1 : 0); continue; } if (r.fase !== 'vermelho' || v.est === 'atende') { r.guiar(v, 0, 0); continue; } const l = r.todosPedidos().filter(p => p.est === 'espera' && j.mao.includes(p.item)).map(p => ({ p, a: r.alvoDe({ car: p.car, p }, v) })).sort((a, b) => Math.hypot(a.a.x - v.x, a.a.z - v.z) - Math.hypot(b.a.x - v.x, b.a.z - v.z)); if (!l.length) { r.guiar(v, 0, 0); continue; } const a = l[0].a, dx = a.x - v.x, dz = a.z - v.z, m = Math.hypot(dx, dz); m < .8 ? r.guiar(v, 0, 0) : r.guiar(v, Math.abs(dx) > 1 ? Math.sign(dx) : dx, Math.abs(dx) > 1 && Math.abs(dz) < 1 ? 0 : dz / m); } manual += v.tot.vendas; mt++; }
+console.log('controle manual, vendas médias em 2 sinais:', (manual / mt).toFixed(1));

@@ -1,0 +1,32 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>teste roupas</title>
+<style>@font-face{font-family:Knewave;src:url(../fontes/knewave-latin-400-normal.woff2)}@font-face{font-family:'Barlow Condensed';font-weight:800;src:url(../fontes/barlow-condensed-latin-800-normal.woff2)}body{margin:0;background:#9fd4f5;overflow:hidden}canvas{display:block}#ic{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:#2a6fb8}</style>
+<div id="ic"></div>
+<script src="../js/three.js"></script><script src="../js/base3d.js"></script><script src="../js/modelos.js"></script>
+<script>
+/* ?v=fila  q=lista  vis=PRCHXGI;PRCHXGI (pes roupa colete cabeca caixa grito pix)  ac=ações  ry=  h=rostos  c=itens  y,z,fov = câmera
+   v=icones | retratos | corpo | atlas | jogo (câmera do jogo) | tudo (varre combinações) */
+const q=new URLSearchParams(location.search),v=q.get('v')||'fila',num=(k,d)=>q.has(k)?+q.get(k):d,TODOS=['dinho','keila','nanda','bira','cleide','zeca','julia','leo'];
+const vis=s=>({pes:+s[0]||0,roupa:+s[1]||0,colete:+s[2]||0,cabeca:+s[3]||0,caixa:+s[4]||0,grito:+s[5]||0,pix:+s[6]||0});
+(async()=>{
+ await Promise.all([document.fonts.load('40px Knewave'),document.fonts.load('800 40px "Barlow Condensed"')]);
+ const d=document.getElementById('ic'),px=num('px',150),poe=async(u,t)=>{const i=new Image();i.src=u;i.title=t;await i.decode();d.append(i)},qs=(q.get('q')||TODOS.join()).split(','),vs=(q.get('vis')||'0000000,1101100').split(',');
+ if(v==='icones'){const L=(q.get('n')||'pes0,pes1,pes2,pes3,roupa0,roupa1,roupa2,roupa3,colete1,cabeca1,cabeca2,cabeca3,caixa0,caixa1,caixa2,caixa3,grito1,grito2,grito3,pix1,pique,banana,buzina,chiclete,figa,simpatia').split(',');const t=performance.now();for(const n of L)for(const p of (q.has('q')?qs:['dinho']))await poe(Modelos.icone(n,px,p),n);console.warn('icones',performance.now()-t|0,'ms');window.PRONTO=true;return}
+ if(v==='retratos'){for(const p of qs)for(const [i,h] of (q.get('h')||'normal,feliz,bravo,susto,cansado,grita,pisca,tonto').split(',').entries())await poe(Modelos.retrato(p,h,px,q.has('vis')?vis(vs[i%vs.length]):undefined));window.PRONTO=true;return}
+ if(v==='corpo'){let T=[];for(const w of vs)for(const p of qs){const t=performance.now();const u=Modelos.corpo(p,vis(w),px);T.push(performance.now()-t|0);await poe(u,w)}const t=performance.now();Modelos.corpo(qs[0],vis('0111111'),px);const a=performance.now();Modelos.corpo(qs[0],vis('1111111'),px);const b=performance.now();Modelos.corpo(qs[0],vis('2111111'),px);console.warn('corpo ms',T.join(' '),'| reuso',a-t|0,b-a|0,performance.now()-b|0);window.PRONTO=true;return}
+ if(v==='atlas'){const a=Modelos._[q.get('a')||'GENTE'].tex().image;a.style.width='100%';a.style.background='#7a8';d.append(a);window.PRONTO=true;return}
+ d.remove();
+ const W=innerWidth,H=innerHeight,r=new THREE.WebGLRenderer({antialias:true});r.setSize(W,H);r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.toneMapping=THREE.NeutralToneMapping;document.body.append(r.domElement);
+ const c=new THREE.Scene();c.background=new THREE.Color('#a9dcf8');const hemi=new THREE.HemisphereLight('#e4f2ff','#c9a98c',1.5),sol=new THREE.DirectionalLight('#fff0d2',2.9);sol.castShadow=true;sol.shadow.mapSize.set(2048,2048);sol.shadow.bias=-.0005;sol.shadow.normalBias=.03;c.add(hemi,sol,sol.target);
+ if(q.has('noite')){hemi.intensity=.5;hemi.color.set('#8090d8');sol.intensity=.55;sol.color.set('#9fb0ff');c.background.set('#1a2147');Modelos.noite(1)}
+ const R=num('R',5),s=sol.shadow.camera;s.left=s.bottom=-R;s.right=s.top=R;s.near=.5;s.far=90;sol.position.set(9,17,10);
+ const chao=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshStandardMaterial({color:q.has('noite')?'#474A57':q.get('f')?'#'+q.get('f'):v==='jogo'?'#474A57':'#e6dcc9',roughness:.95}));chao.rotation.x=-Math.PI/2;chao.receiveShadow=true;c.add(chao);
+ const bota=(g,x=0,y=0,z=0,ry=0)=>{g.position.set(x,y,z);g.rotation.y=ry;c.add(g);return g};let cam;const mira=(fov,p,a)=>{cam=new THREE.PerspectiveCamera(fov,W/H,.1,300);cam.position.set(...p);cam.lookAt(...a)};
+ const acs=(q.get('ac')||'parado').split(','),hs=(q.get('h')||'').split(','),IT=['agua','bala','picole','oculos','pano','agua','carreg','flor','bandeira'];
+ const cria=(p,w,i)=>{const g=Modelos.pessoa(p,{visual:vis(w)}),ac=acs[i%acs.length],u=g.userData;u.carga(IT.slice(0,num('c',4)));if(q.get('h'))u.rosto(hs[i%hs.length]);const t0=num('t',.33);u.anima(0,1,{acao:'parado'});if(ac==='parado')u.anima(t0+i*.01,1,{acao:ac});else{const n=q.has('ks')?+q.get('ks').split(',')[i%q.get('ks').split(',').length]:num('k',14);for(let k=0;k<=n;k++)u.anima(1+k*num('dt',.02),k?num('dt',.02):.001,{vel:ac==='corre'?1:0,acao:ac,coisa:q.get('coisa')||undefined})}return g};
+ if(v==='fila'){const L=[];for(const w of vs)for(const p of qs)L.push([p,w]);const col=num('col',qs.length),e=num('e',1.35),lin=Math.ceil(L.length/col);L.forEach(([p,w],i)=>bota(cria(p,w,i),(i%col-(col-1)/2)*e,0,-(i/col|0)*num('ez',1.9),num('ry',0)));mira(num('fov',24),[num('x',.6),num('y',3.2),num('z',8.5)],[num('ax',0),num('ay',1.0),num('az',-(lin-1)*.6)])}
+ else if(v==='jogo'){vs.forEach((w,j)=>qs.forEach((p,i)=>{bota(cria(p,w,i),-5.2+i*1.45,0,-1-j*4,num('ry',Math.PI));}));mira(37.5,[2.2,27.5,21],[.3,0,-7.6])}
+ else if(v==='chao'){bota(Modelos.casca(),-.7,0,0);bota(Modelos.poca(),.75,0,0);mira(num('fov',26),[num('x',0),num('y',4.4),num('z',3.4)],[0,0,0])}
+ else if(v==='carrinho'){qs.forEach((p,i)=>bota(Modelos.carrinho(p),(i%3-1)*3.1,0,-(i/3|0)*3.4,.12));mira(28,[2,8,14],[0,1.2,-1.6])}
+ const t1=performance.now();r.render(c,cam);const i=r.info.render;window.INFO=`desenhar ${performance.now()-t1|0}ms chamadas ${i.calls} tri ${i.triangles}`;window.PRONTO=true;
+})().catch(e=>{console.error(e.stack||e);window.PRONTO=true});
+</script></html>

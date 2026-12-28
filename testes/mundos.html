@@ -1,0 +1,22 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>teste dos modelos dos mundos</title>
+<style>@font-face{font-family:Knewave;src:url(../fontes/knewave-latin-400-normal.woff2)}@font-face{font-family:'Barlow Condensed';font-weight:800;src:url(../fontes/barlow-condensed-latin-800-normal.woff2)}body{margin:0;background:#9fd4f5;overflow:hidden}canvas{display:block}</style>
+<script src="../js/three.js"></script><script src="../js/base3d.js"></script><script src="../js/modelos.js"></script>
+<script>
+/* ?v=produtos | pedestres (tipo=, ac=, jogo) | bonde (h=, jan=, mao=, lado) | caixote | traje */
+const q=new URLSearchParams(location.search),v=q.get('v')||'produtos',num=(k,d)=>q.has(k)?+q.get(k):d;
+(async()=>{
+ await Promise.all([document.fonts.load('40px Knewave'),document.fonts.load('800 40px "Barlow Condensed"')]);
+ const W=innerWidth,H=innerHeight,r=new THREE.WebGLRenderer({antialias:true});r.setSize(W,H);r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.toneMapping=THREE.NeutralToneMapping;document.body.append(r.domElement);
+ const c=new THREE.Scene();c.background=new THREE.Color('#a9dcf8');const hemi=new THREE.HemisphereLight('#e4f2ff','#c9a98c',1.5),sol=new THREE.DirectionalLight('#fff0d2',2.9);sol.castShadow=true;sol.shadow.mapSize.set(2048,2048);sol.shadow.bias=-.0005;sol.shadow.normalBias=.03;c.add(hemi,sol,sol.target);
+ if(q.has('noite')){hemi.intensity=.5;hemi.color.set('#8090d8');sol.intensity=.55;sol.color.set('#9fb0ff');c.background.set('#1a2147');Modelos.noite(1)}
+ const s=sol.shadow.camera,R=num('R',v==='bonde'?12:6);s.left=s.bottom=-R;s.right=s.top=R;s.near=.5;s.far=90;sol.position.set(9,17,10);if(v==='bonde'){sol.position.z=3;sol.target.position.set(0,0,-7)}
+ const chao=new THREE.Mesh(new THREE.PlaneGeometry(120,120),new THREE.MeshStandardMaterial({color:q.has('asfalto')?'#474A57':'#e6dcc9',roughness:.95}));chao.rotation.x=-Math.PI/2;chao.receiveShadow=true;c.add(chao);
+ const bota=(g,x=0,y=0,z=0,ry=0)=>{g.position.set(x,y,z);g.rotation.y=ry;c.add(g);return g};let cam;const mira=(fov,p,a)=>{cam=new THREE.PerspectiveCamera(num('fov',fov),W/H,.1,300);cam.position.set(num('x',p[0]),num('y',p[1]),num('z',p[2]));cam.lookAt(num('ax',a[0]),num('ay',a[1]),num('az',a[2]))};
+ if(v==='produtos'){[...Modelos.ITENS,...Modelos.NOVOS].forEach((n,i)=>{const g=Modelos.produto(n);bota(g,(i%7-3+(i>6?.5:0))*.7,g.userData.raio,i>6?.8:0,-.2)});mira(24,[.4,3.4,5.6],[0,.1,.4])}
+ if(v==='pedestres'){const n=num('n',14),ac=(q.get('ac')||'anda').split(','),tp=(q.get('tipo')||'feira,torcida').split(','),col=num('col',7);let k=0;for(const t of tp)for(let i=0;i<n;i++,k++){const g=bota(Modelos.pedestre(i,t),(k%col-(col-1)/2)*num('e',1.1),0,-(k/col|0)*num('ez',1.8),num('ry',.2)),a=ac[k%ac.length];for(let j=0;j<20;j++)g.userData.anima(1+j*.03,.03,{vel:a==='anda'?1:0,acao:a})}mira(26,[1,5,10],[0,.8,-(k/col-1)*.9])}
+ if(v==='bonde'){const n=num('n',1);for(let i=0;i<n;i++){const g=bota(Modelos.carro('bonde',num('s',i)),(i-(n-1)/2)*3.9,0,0,num('ry',0)),u=g.userData;if(q.has('jan'))u.janela(num('jan',1));if(q.has('mao'))u.mao(num('mao',1));if(q.has('h'))u.humor(q.get('h'));if(q.has('noite'))u.farois(true);u.anima(1.2)}if(q.has('gente')){const d=Modelos.pessoa('julia',{visual:{pes:1,roupa:1,cabeca:1,caixa:1}});bota(d,1.95,0,-5.4,-1.4);d.userData.carga(['morango','paoqueijo','amendoim','docedeleite','agua','bala']);d.userData.anima(1,1,{acao:'vende'})}mira(30,[7,5.5,9],[0,1.2,-5.6])}
+ if(v==='caixote'){bota(Modelos.caixote(),0,0,0,num('ry',-.2));mira(24,[1.4,3.2,5.2],[0,.5,0])}
+ if(v==='traje'){const J=Modelos.JOGAVEIS;J.forEach((p,i)=>{for(const [k,ry] of [[0,Math.PI+.25],[1,-.25]]){const g=Modelos.pessoa(p,{visual:{pes:1,cabeca:k,caixa:1,colete:0,traje:k?J[(i+3)%8]:p}});if(k)g.userData.caixa.visible=false;bota(g,(i-3.5)*1.15,0,k?1.3:-1,ry);g.userData.anima(0,1,{acao:k?'tonto':'parado'})}});mira(24,[0,5.5,13],[0,.95,0])}
+ const t1=performance.now();if(cam)r.render(c,cam);const i=r.info.render;window.INFO=`desenhar ${performance.now()-t1|0}ms chamadas ${i.calls} tri ${i.triangles}`;window.CENA=c;window.PRONTO=true;
+})().catch(e=>{console.error(e.stack||e);window.PRONTO=true});
+</script></html>

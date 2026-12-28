@@ -1,0 +1,7 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    { "name": "Jogar no Edge", "type": "msedge", "request": "launch", "file": "${workspaceFolder}/index.html" },
+    { "name": "Jogar no Chrome", "type": "chrome", "request": "launch", "file": "${workspaceFolder}/index.html" }
+  ]
+}

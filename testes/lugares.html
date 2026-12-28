@@ -1,0 +1,44 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>teste dos lugares</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script src="../js/three.js"></script><script src="../js/base3d.js"></script><script src="../js/modelos.js"></script>
+<script>
+/* ?lugar=avenida|orla|centro|feira|pedagio|estadio|ladeira&cam=retrato|paisagem|capa|...&avanca=0..9&hora=.35&clima=sol&evento=&loja=fechada&onda=0..1&cancela=k,k,k&gol=segundos&q=alta|leve&apagao=&carros=0|1&t=3.7  — um quadro só.
+   Depois do primeiro quadro: tirar({...}) desenha outro; obstrui({...}) mede o que fica na frente dos carros. */
+const Q = new URLSearchParams(location.search);
+document.write(`<script src="${Q.get('src') || '../js/cenario.js'}"><\/script>`);
+const CAMS = { retrato: [34, [2.5, 27, 21], [.3, 0, -7.5]], paisagem: [32, [8, 17, 20], [.4, 0, -6.5]], capa: [38, [11, 5.5, 11], [1, 1.6, -4]], jogoret: [37.5, [2.7, 27.5, 21], [.6, 0, -7.6]], jogopai: [31, [6.4, 18.5, 17.5], [1, 0, -5.9]], menu: [38, [11, 5.5, 11], [-1.5, 1.9, -5]], menur: [46, [7.5, 8, 15], [1.6, 3.6, -5]],
+  esquerda: [40, [4, 6, -4], [-10, 2.6, -11]], direita: [40, [-4, 7, -6], [10, 2.6, -16]], fundo: [40, [2, 9, -8], [0, 4, -50]], mar: [46, [2, 9, 6], [-22, 0, -16]], praca: [46, [3, 9, 8], [15, 0, -7]], cima: [40, [0, 60, -8], [0, 0, -14]], keila: [42, [-3.4, 3, 9.5], [-6.6, 1.1, 1.4]], dinho: [42, [3.4, 2.9, 9.5], [6.6, 1.1, 1.4]], longe: [30, [2, 6, 4], [-14, 6, -80]], perto: [34, [4, 13.5, 13.5], [0, 0, -2.6]], vitrine: [36, [-8.4, 8, 16], [0, 1.5, -9]], eu: [34, [3.4, 2.9, 7.6], [5.2, 1.4, 1.4]], rival: [34, [-3.4, 3, 7.6], [-5, 1.4, 1.4]] };
+let ren, cena, cam, cen, atores = [];
+function elenco() {
+  const poe = (o, x, z, ry = 0) => { o.position.set(x, 0, z); o.rotation.y = ry; cena.add(o); atores.push(o); return o; };
+  poe(Modelos.sema(), 6.3, -.9); poe(Modelos.isopor(), 8, 1.5, -.5); poe(Modelos.pessoa('dinho'), 6.7, 1.7); poe(Modelos.pessoa('keila'), -6.7, 1.7); poe(Modelos.carrinho(), -8, 1.5, .5); poe(Modelos.cachorro(), 8.9, 3.4, -1);
+  const T = ['hatch', 'sedan', 'fusquinha', 'taxi', 'suv', 'picape', 'van', 'hatch', 'sedan', 'taxi', 'fusquinha', 'suv', 'van', 'hatch', 'picape']; let k = 0;
+  for (const z of [0, -6, -12, -18, -25]) for (const x of [-3.6, 0, 3.6]) { const c = poe(Modelos.carro(T[k], k * 77 + 5), x, 0); const b = new THREE.Box3().setFromObject(c); c.position.z = z - b.max.z - .3; c.userData.pista = x; k++; }
+}
+function mira(o) { const w = innerWidth, h = innerHeight, c = CAMS[o.cam || 'paisagem'], a = +(o.avanca || 0); ren.setSize(w, h); cam.fov = +(o.fov || c[0]); cam.aspect = w / h; const p = o.pos || c[1], q = o.olha || c[2]; cam.position.set(p[0], p[1], p[2] - a); cam.lookAt(q[0], q[1], q[2] - a); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+/* a mesma têmpera de luz que js/cena.js aplica no jogo (cópia); ?crua=1 desliga */
+let luzes; function tempera(c) {
+  const lim = (v, a, b) => Math.min(b, Math.max(a, v)), sol = c.luzDia, h = c.hemi, L = luzes ??= ['#ffb868', '#ffe6cf', '#ffc890', '#ffe9c4', '#4f8dff', '#4a5a80'].map(x => new THREE.Color(x)), nt = lim((c._h[6] - .6) / .35, 0, 1), q = (1 - lim(c._h[6] / .6, 0, 1)) * (1 - c._c[2]);
+  sol.color.lerp(L[0], .36 * q).lerp(L[3], .8 * nt); sol.intensity *= 1 + .05 * q + .85 * nt; h.color.lerp(L[1], .28 * q).lerp(L[4], .7 * nt); h.groundColor.lerp(L[2], .34 * q).lerp(L[5], .75 * nt); h.intensity *= 1 - .08 * nt; ren.toneMappingExposure = 1.05 + .04 * nt;
+}
+function tirar(o = {}) {
+  let troca = 0; if (o.lugar) { const t0 = performance.now(); cen.lugar(o.lugar); troca = performance.now() - t0; } if (cen.onda) cen.onda(+(o.onda || 0)); if (cen.cancela) String(o.cancela || '0,0,0').split(',').forEach((k, f) => cen.cancela(f, +k)); mira(o); const mostra = () => atores.forEach(a => a.visible = o.carros !== '0' && !(cen.nomeLugar === 'feira' && a.userData.pista === -3.6)); mostra();
+  cen.clima(o.clima || 'sol'); const t1 = performance.now(); cen.evento(o.evento || null); const te = performance.now() - t1; cen.loja(o.loja || 'fechada'); cen.apagao(!!o.apagao); cen.hora(+(o.hora ?? .35)); cen._et = -9; cen.atualizar(99, +(o.t ?? 3.7), cam); if (o.gol) { cen.gol(); for (let i = 0; i < 10; i++) cen.atualizar(+o.gol / 10, +(o.t ?? 3.7) + o.gol * (i + 1) / 10, cam); } if (Modelos.noite) Modelos.noite(cen.U.noite.value); if (o.raio) { cen.relampago = 1; cen.aplicar(); } ren.render(cena, cam);
+  atores.forEach(a => a.visible = false); const mapa = document.createElement('canvas'); const tot = { ...ren.info.render }; let tri = 0, ch = 0; cena.traverseVisible(m => { if (!m.isMesh) return; const g = m.geometry; ch++; tri += (g.index ? g.index.count : g.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1); if (m.castShadow) ch++; }); mostra();
+  return `${cen.nomeLugar || '-'}: troca ${troca.toFixed(0)}ms evento ${te.toFixed(0)}ms | cenário ${tri | 0} tri, ${ch} chamadas (com sombra) | quadro ${tot.calls} chamadas ${tot.triangles} tri | geo ${ren.info.memory.geometries} tex ${ren.info.memory.textures} prog ${ren.info.programs.length}`;
+}
+/* quanto do volume dos carros (|x|<5,9; y 0..1,7; z -34..3) some atrás do cenário. Devolve % de pixels e quem tapa */
+function obstrui(o = {}) { // de: x onde a medida começa (na feira, -2.2 desconta as barracas); ate: z da frente
+  const x0 = +(o.de ?? -5.9), z1 = +(o.ate ?? 3);
+  if (o.lugar) cen.lugar(o.lugar); cen.evento(o.evento || null); mira(o); const w = innerWidth, h = innerHeight, rt = new THREE.WebGLRenderTarget(w, h), y = +(o.alt || 0.05), cx = new THREE.Mesh(new THREE.BoxGeometry(5.9 - x0, y, z1 + 34).translate((5.9 + x0) / 2, y / 2, (z1 - 34) / 2), new THREE.MeshBasicMaterial({ color: '#ff00ff', toneMapped: false })); cena.add(cx);
+  const vis = []; cena.traverse(m => { if ((m.isMesh || m.isLight) && m !== cx) { vis.push([m, m.visible]); } }); const conta = quem => { for (const [m, v] of vis) m.visible = v && !m.isLight && quem(m); const am = ren.toneMapping; ren.toneMapping = THREE.NoToneMapping; const fo = cena.fog; cena.fog = null; ren.setRenderTarget(rt); ren.setClearColor(0); ren.clear(); ren.render(cena, cam); const b = new Uint8Array(w * h * 4); ren.readRenderTargetPixels(rt, 0, 0, w, h, b); ren.setRenderTarget(null); ren.toneMapping = am; cena.fog = fo; let n = 0; for (let i = 0; i < b.length; i += 4) if (b[i] > 200 && b[i + 1] < 60 && b[i + 2] > 200) n++; return n; };
+  const fora = new Set(['asfalto', 'decalques', 'mural', 'ceu', 'chuva', 'respingos', 'calorao', 'pocas_de_luz', 'halos', 'halos_loja', 'vidros', 'vidro_loja', 'flores_no_chao', 'petalas', 'neblina', 'onda']), at = new Set(); atores.forEach(a => a.traverse(m => at.add(m))); const base = conta(() => false), res = []; const total = conta(m => !at.has(m) && !fora.has(m.name)); if (total < base) for (const [m, v] of vis) if (v && !at.has(m) && !fora.has(m.name) && m.isMesh) { const n = conta(q => q === m); if (n < base) res.push(m.name + ' ' + (100 * (base - n) / base).toFixed(2) + '%'); }
+  for (const [m, v] of vis) m.visible = v; if (o.ver) { cx.material.opacity = 1; ren.render(cena, cam); } cena.remove(cx); rt.dispose(); return `${cen.nomeLugar} ${o.cam} +${o.avanca || 0} ${o.evento || ''}: tapado ${(100 * (base - total) / base).toFixed(2)}% ${res.join(', ')}`;
+}
+addEventListener('load', async () => {
+  for (const [n, a, p] of [['Knewave', 'knewave-latin-400-normal', 400], ['Barlow Condensed', 'barlow-condensed-latin-800-normal', 800]]) { const f = new FontFace(n, `url(../fontes/${a}.woff2)`, { weight: p }); await f.load(); document.fonts.add(f); }
+  ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.appendChild(ren.domElement); cena = new THREE.Scene(); cam = new THREE.PerspectiveCamera(32, 1, .5, 260);
+  const t0 = performance.now(); cen = new Cenario(cena, ren, { qualidade: Q.get('q') || 'alta' }); if (!Q.get('crua')) { const ap = cen.aplicar; cen.aplicar = (...a) => { const r = ap.apply(cen, a); tempera(cen); return r; }; cen.aplicar(); } window.MONTAGEM = Math.round(performance.now() - t0); if (Q.get('carros') !== '0') elenco();
+  const o = Object.fromEntries(Q); if (!('espera' in o)) window.INFO = tirar(o) + ' | montagem inicial ' + MONTAGEM + 'ms'; window.PRONTO = true;
+});
+</script></html>

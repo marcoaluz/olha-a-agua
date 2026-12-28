@@ -1,0 +1,7 @@
+// copia o jogo para jogo/ e monta o programa de Windows. node montar.mjs [--demo]
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { packager } from '@electron/packager';
+const A = path.dirname(fileURLToPath(import.meta.url)), demo = process.argv.includes('--demo'), orig = [path.join(A, '..'), path.join(A, '..', 'agua')].find(p => fs.existsSync(path.join(p, 'index.html')) && fs.existsSync(path.join(p, 'js')));
+process.chdir(A); fs.rmSync('jogo', { recursive: true, force: true }); fs.mkdirSync('jogo'); for (const f of ['index.html', 'js', 'fontes', 'fotos', 'voz', 'musica']) { const o = path.join(orig, f); if (fs.existsSync(o)) fs.cpSync(o, path.join('jogo', f), { recursive: true }); }
+if (demo) fs.writeFileSync('demo.txt', '1'); else fs.rmSync('demo.txt', { force: true });
+const [saida] = await packager({ dir: '.', out: 'saida', overwrite: true, platform: 'win32', arch: 'x64', name: demo ? 'OlhaAAguaDemo' : 'OlhaAAgua', icon: 'icone.ico', prune: true, ignore: [/^\/saida/, /^\/LEIAME/, /^\/montar/], appCopyright: 'GameDev.M Game Development Studio', win32metadata: { CompanyName: 'GameDev.M Game Development Studio', FileDescription: 'Olha a Água!', ProductName: 'Olha a Água!' } });
+for (const l of fs.readdirSync(path.join(saida, 'locales'))) if (!/^(pt-BR|en-US)\.pak$/.test(l)) fs.rmSync(path.join(saida, 'locales', l)); console.log('pronto em', saida);

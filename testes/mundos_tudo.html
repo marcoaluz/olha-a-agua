@@ -1,0 +1,22 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>varredura dos modelos dos mundos</title>
+<style>@font-face{font-family:Knewave;src:url(../fontes/knewave-latin-400-normal.woff2)}@font-face{font-family:'Barlow Condensed';font-weight:800;src:url(../fontes/barlow-condensed-latin-800-normal.woff2)}</style>
+<script src="../js/three.js"></script><script src="../js/base3d.js"></script><script src="../js/modelos.js"></script>
+<script>
+// trajes em todos os corpos, pedestres, bonde, produtos, caixote e selos: procura NaN, erro e estouro
+(async()=>{
+ await Promise.all([document.fonts.load('40px Knewave'),document.fonts.load('800 40px "Barlow Condensed"')]);
+ const erros=new Set();for(const k of ['error','warn']){const o=console[k];console[k]=(...a)=>{const t=a.map(String).join(' ');if(!t.includes('GPU stall'))erros.add(t.slice(0,200));o.apply(console,a)}}
+ const r=new THREE.WebGLRenderer({antialias:false});r.setSize(160,160);r.shadowMap.enabled=true;document.body.append(r.domElement);const c=new THREE.Scene(),s=new THREE.DirectionalLight('#fff',3);s.castShadow=true;s.position.set(5,12,8);c.add(s,new THREE.HemisphereLight('#fff','#999',1));const cam=new THREE.PerspectiveCamera(40,1,.1,100);cam.position.set(4,6,8);cam.lookAt(0,1,-2);
+ const vistos=new Set(),conta=(g,n)=>{let tri=0,ch=0;g.traverse(o=>{for(const v of [o.position,o.rotation,o.scale])if(![v.x,v.y,v.z].every(Number.isFinite))erros.add('junta NaN '+n);if(!o.isMesh)return;const G=o.geometry,P=G.attributes.position;if(!P)return;let v=1,p=o;while(p&&p!==g.parent){if(!p.visible)v=0;p=p.parent}if(!vistos.has(G.uuid)){vistos.add(G.uuid);for(const k of ['position','normal','uv'])for(const x of G.attributes[k].array)if(!Number.isFinite(x)){erros.add('NaN '+k+' '+n);break}}if(v){tri+=G.index.count/3*(o.isInstancedMesh?o.count:1);ch++}});return[tri|0,ch]},usa=g=>{c.add(g);r.render(c,cam);c.remove(g)};
+ const J=Modelos.JOGAVEIS,R={traje:[0,''],feira:0,torcida:0};let n=0;
+ for(const p of J){const g=Modelos.pessoa(p),u=g.userData,antes=u.juntas.tronco.children[0].geometry;
+  for(const t of J)for(const a of [0,1,3])for(const e of [0,1,2,3])for(const f of [0,1,2,3])for(const h of [0,2,3])for(const d of [0,1]){u.veste({pes:a,roupa:e,colete:d,cabeca:e,caixa:f,grito:h,pix:d,traje:t});const k=conta(g,p+t);if(k[0]>R.traje[0])R.traje=[k[0],p+'+'+t,k[1],Object.values(u.visual).join('')];n++}
+  for(const ac of ['parado','corre','vende','escorrega','usa','festa'])for(let k=0;k<8;k++){u.anima(3+k*.07,.07,{vel:1,acao:ac});conta(g,p)}usa(g);u.veste({pes:1,roupa:1,cabeca:1,caixa:1,grito:p==='keila'?2:0});if(u.juntas.tronco.children[0].geometry!==antes)erros.add('sem traje mudou '+p);u.veste({roupa:1,traje:'gilmar'});if(u.visual.traje)erros.add('traje invalido aceito')}
+ for(const t of ['feira','torcida'])for(let i=-3;i<28;i++){const g=Modelos.pedestre(i,t),k=conta(g,t);R[t]=Math.max(R[t],k[0]);for(const ac of ['anda','parado','chama','pula'])for(let q=0;q<10;q++)g.userData.anima(q*.1,.1,{vel:ac==='anda'?1:0,acao:ac});conta(g,t);if(i<4)usa(g)}
+ for(let i=0;i<9;i++){const g=Modelos.carro('bonde',i*7+1),u=g.userData;for(const k of ['tipo','cor','altura','janelaPos','janelasPos','anda','janela','mao','farois','humor','anima','len'])if(u[k]===undefined)erros.add('bonde sem '+k);R.bonde=conta(g,'bonde');for(const h of ['feliz','bravo','susto','normal']){u.humor(h);for(const k of [0,.5,1]){u.janela(k);u.mao(k);u.mao(k,-1);u.anda(1);u.anima(k)}}u.mao(1);u.farois(true);R.bondeTudo=conta(g,'bonde');if(i<3)usa(g)}
+ for(const p of [...Modelos.ITENS,...Modelos.NOVOS]){const g=Modelos.produto(p);R['p_'+p]=conta(g,p)[0];usa(g);const b=new THREE.Box3().setFromObject(g).getSize(new THREE.Vector3());if(Math.abs(Math.max(b.x,b.y,b.z)-.45)>.01)erros.add('tamanho '+p)}
+ {const g=Modelos.caixote();R.caixote=conta(g,'caixote')[0];usa(g);const b=new THREE.Box3().setFromObject(g);R.caixoteBox=[b.min,b.max].map(v=>[v.x,v.y,v.z].map(x=>+x.toFixed(2)).join(' ')).join(' a ')}
+ let png=0;const vaz=(u,q)=>{if(!u||u.length<1500)erros.add('vazia '+q);png++};for(const p of J){vaz(Modelos.icone('selo_'+p,96),'selo '+p);for(const t of J){vaz(Modelos.corpo(p,{traje:t,cabeca:1},96),p+t)}vaz(Modelos.retrato(p,'feliz',96,{traje:'nanda',cabeca:2}),p)}for(const q of [...Modelos.NOVOS,'mao'])vaz(Modelos.icone(q,96),q);if(Modelos.corpo('leo',{traje:'nanda'},96)===Modelos.corpo('leo',{roupa:3},96))erros.add('traje igual a roupa');
+ window.RES={erros:[...erros],n,png,...R};window.PRONTO=true;
+})().catch(e=>{window.RES={falhou:e.stack};window.PRONTO=true});
+</script></html>

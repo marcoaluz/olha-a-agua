@@ -1,0 +1,30 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>teste do cenário</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block}</style>
+<script src="../js/three.js"></script><script src="../js/base3d.js"></script><script src="../js/modelos.js"></script><script src="../js/cenario.js"></script>
+<script>
+/* ?cam=retrato|paisagem|capa|loja|livre&hora=.35&clima=sol&evento=&loja=fechada&q=alta&apagao=0&carros=1  — um quadro só */
+const Q = new URLSearchParams(location.search);
+const CAMS = { retrato: [34, [2.5, 27, 21], [.3, 0, -7.5]], paisagem: [32, [8, 17, 20], [.4, 0, -6.5]], capa: [38, [11, 5.5, 11], [1, 1.6, -4]], loja: [42, [1.5, 5.2, 7.5], [11.5, 2.2, -4]], esquerda: [40, [4, 6, -4], [-10, 2.6, -11]], direita: [40, [-4, 7, -6], [10, 2.6, -16]], ipe: [36, [-1.5, 6, -1], [-8, 3.4, -11]], chao: [40, [1, 9, 6], [0, 0, -5]], final: [42, [1.5, 3.8, 3.5], [10.2, 2, -4.4]], capar: [46, [7.5, 8, 15], [1.6, 3.6, -5]], final2: [42, [5.4, 3.8, 6.4], [10.2, 2.2, -4.4]], final2r: [56, [3.6, 5.6, 9], [9.4, 2.6, -4.4]], finalr: [56, [-1, 6, 6.5], [10.2, 2.4, -4.4]] };
+let ren, cena, cam, cen;
+function carros() {
+  const cores = ['#E4002B', '#FFFFFF', '#1277D6', '#FFD400', '#12A150', '#C9D0DA', '#F47B20', '#2B2F3D'], r = sorteador(5), g = new Malha();
+  for (const x of [-3.6, 0, 3.6]) { let z = -2.4 - r() * .6; for (let i = 0; i < 6; i++) { const c = cores[r() * 8 | 0]; g.caixa(1.9, .75, 4, x, .62, z, c, { r: .3, seg: 3 }); g.caixa(1.6, .62, 2, x, 1.2, z - .2, '#27324A', { r: .28, seg: 3 }); g.caixa(1.5, .1, 1.6, x, 1.52, z - .2, c, { r: .05 }); for (const a of [-.95, .95]) for (const b of [-1.2, 1.2]) g.cil(.33, .33, .24, x + a * .9, .33, z + b, '#22242E', { eixo: 'x' }); z -= 4.9 + r() * .9; } }
+  cena.add(g.pronto(MAT.brilho)); const p = new Malha(); for (const [x, z, c] of [[6.7, 1.7, '#FFD400'], [-6.7, 1.7, '#F0589B'], [1.8, -5, '#FFD400']]) { p.cil(.26, .32, .9, x, .75, z, c); p.esfera(.3, x, 1.5, z, '#A8683E'); p.cil(.2, .2, .5, x, .3, z, '#2B4A86'); } cena.add(p.pronto(MAT.tinta));
+}
+function reais() { // ?carros=real : os modelos do jogo no lugar das caixas
+  const poe = (o, x, z, ry = 0) => { o.position.set(x, 0, z); o.rotation.y = ry; cena.add(o); return o; }; poe(Modelos.sema(), 6.3, -.9); poe(Modelos.isopor(), 8, 1.5, -.5); poe(Modelos.pessoa('dinho'), 6.7, 1.7); poe(Modelos.pessoa('keila'), -6.7, 1.7); poe(Modelos.carrinho(), -8, 1.5, .5); poe(Modelos.cachorro(), 8.9, 3.4, -1); poe(Modelos.pessoa('gilmar'), 9.6, -2.4, -.7);
+  const T = ['hatch', 'sedan', 'fusquinha', 'taxi', 'suv', 'picape', 'van', 'hatch', 'sedan', 'taxi', 'fusquinha', 'suv']; let k = 0; const r = sorteador(8); for (const x of [-3.6, 0, 3.6]) { let z = -2.8 - r() * .5; for (let i = 0; i < 4; i++) { poe(Modelos.carro(T[k], k * 77 + 5), x, z); k++; z -= 5.6 + r() * .6; } }
+}
+function foto(o = {}) {
+  const w = innerWidth, h = innerHeight, c = CAMS[o.cam || 'paisagem']; ren.setSize(w, h); cam.fov = (o.fov || c[0]); cam.aspect = w / h; cam.position.set(...(o.pos || c[1])); cam.lookAt(...(o.olha || c[2])); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  cen.clima(o.clima || 'sol'); cen.evento(o.evento || null); cen.loja(o.loja || 'fechada'); cen.apagao(!!o.apagao); cen.hora(+(o.hora ?? .35)); const t = +(o.t ?? 3.7); cen._et = -9; cen.atualizar(99, t, cam); if (o.raio) { cen.relampago = 1; cen.aplicar(); } ren.render(cena, cam);
+  const i = ren.info; let som = 0, tot = 0; cena.traverse(m => { if (!m.isMesh || !m.visible || !cen.lista.includes(m)) return; const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1); tot += n; if (m.castShadow) som += n; });
+  return `cenario ${tot} tri, ${som} com sombra | chamadas ${i.render.calls} triangulos ${i.render.triangles} geometrias ${i.memory.geometries} texturas ${i.memory.textures} programas ${i.programs.length}`;
+}
+(async () => {
+  for (const [n, a, p] of [['Knewave', 'knewave-latin-400-normal', 400], ['Barlow Condensed', 'barlow-condensed-latin-800-normal', 800]]) { const f = new FontFace(n, `url(../fontes/${a}.woff2)`, { weight: p }); await f.load(); document.fonts.add(f); }
+  ren = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.appendChild(ren.domElement); cena = new THREE.Scene(); cam = new THREE.PerspectiveCamera(32, 1, .5, 260);
+  const t0 = performance.now(); cen = new Cenario(cena, ren, { qualidade: Q.get('q') || 'alta' }); window.MONTAGEM = Math.round(performance.now() - t0); if (Q.get('carros') === 'real') reais(); else if (Q.get('carros') !== '0') carros();
+  const o = Object.fromEntries(Q); if (o.apagao === '0') delete o.apagao; if (!('espera' in o)) window.INFO = foto(o); window.PRONTO = true;
+})();
+</script></html>

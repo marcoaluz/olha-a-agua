@@ -1,0 +1,28 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>varredura das roupas</title>
+<style>@font-face{font-family:Knewave;src:url(../fontes/knewave-latin-400-normal.woff2)}@font-face{font-family:'Barlow Condensed';font-weight:800;src:url(../fontes/barlow-condensed-latin-800-normal.woff2)}</style>
+<script src="../js/three.js"></script><script src="../js/base3d.js"></script><script src="../js/modelos.js"></script>
+<script>
+// todas as combinações de peça x personagem, ações, rostos, fotos e ícones: procura NaN, erro, pé fora do chão e estouro de triângulos
+(async()=>{
+ await Promise.all([document.fonts.load('40px Knewave'),document.fonts.load('800 40px "Barlow Condensed"')]);
+ const erros=new Set();for(const k of ['error','warn']){const o=console[k];console[k]=(...a)=>{const t=a.map(String).join(' ');if(!t.includes('GPU stall'))erros.add(t.slice(0,200));o.apply(console,a)}}
+ const r=new THREE.WebGLRenderer({antialias:false});r.setSize(160,160);r.shadowMap.enabled=true;document.body.append(r.domElement);
+ const c=new THREE.Scene(),s=new THREE.DirectionalLight('#fff',3);s.castShadow=true;s.position.set(5,12,8);c.add(s,new THREE.HemisphereLight('#fff','#999',1));const cam=new THREE.PerspectiveCamera(30,1,.1,100);cam.position.set(1,4,6);cam.lookAt(0,1,0);
+ const vistos=new Set(),conta=g=>{let tri=0,ch=0;g.traverse(o=>{if(!o.isMesh)return;const G=o.geometry,P=G.attributes.position;if(!P)return;let v=1,p=o;while(p&&p!==g.parent){if(!p.visible)v=0;p=p.parent}if(!vistos.has(G.uuid)){vistos.add(G.uuid);for(const k of ['position','normal','uv'])for(const x of G.attributes[k].array)if(!Number.isFinite(x)){erros.add('NaN em '+k);break}if(!Number.isFinite(G.boundingSphere.radius))erros.add('raio NaN')}if(v){tri+=G.index.count/3;ch++}});return[tri|0,ch]};
+ const juntas=(g,n)=>g.traverse(o=>{for(const v of [o.position,o.rotation,o.scale])if(![v.x,v.y,v.z].every(Number.isFinite))erros.add('junta NaN '+n)});
+ const max={},t0=performance.now();let combos=0,tveste=0;const pes={};
+ for(const p of Modelos.JOGAVEIS){const g=Modelos.pessoa(p,{visual:{}}),u=g.userData;max[p]=[0,'',0];u.anima(0,1,{acao:'parado'});
+  for(let a=0;a<4;a++)for(let b=0;b<4;b++)for(let d=0;d<2;d++)for(let e=0;e<4;e++)for(let f=0;f<4;f++)for(let h=0;h<4;h++)for(let i=0;i<2;i++){const v={pes:a,roupa:b,colete:d,cabeca:e,caixa:f,grito:h,pix:i};const t=performance.now();u.veste(v);tveste+=performance.now()-t;combos++;const[k,ch]=conta(g);if(k>max[p][0])max[p]=[k,Object.values(v).join(''),ch];if(ch>16)erros.add('malhas demais '+ch)}
+  for(let a=0;a<4;a++){u.veste({pes:a,roupa:a});u.anima(0,1,{acao:'parado'});g.updateMatrixWorld(true);const B=new THREE.Box3().setFromObject(g,true);pes[p+a]=+B.min.y.toFixed(3)}
+  for(const w of [{},{pes:1,roupa:1,cabeca:1,caixa:1,grito:1},{pes:2,roupa:2,cabeca:2,caixa:2,grito:2,colete:1,pix:1},{pes:3,roupa:3,cabeca:3,caixa:3,grito:3,colete:1,pix:1}]){u.veste(w);u.carga(Modelos.ITENS);let t=10;
+   for(const ac of ['parado','corre','vende','tonto','grita','festa','escorrega','usa'])for(const hu of ['normal','feliz','bravo','susto','cansado','sono','pisca','grita','tonto','qualquer']){u.rosto(hu);for(let k=0;k<12;k++)u.anima(t+=.09,.09,{vel:ac==='corre'?1:0,acao:ac});juntas(g,p);conta(g)}
+   c.add(g);r.render(c,cam);c.remove(g)}
+  u.carga([]);u.carga(['agua']);u.veste(undefined);u.veste({pes:9,roupa:-1,caixa:'2'})}
+ const t1=performance.now();let png=0;const vaz=(u,n)=>{if(!u||u.length<1500||!u.startsWith('data:image/png'))erros.add('imagem vazia '+n);png++};
+ for(const n of ['pes0','pes1','pes2','pes3','roupa0','roupa1','roupa2','roupa3','colete1','cabeca1','cabeca2','cabeca3','caixa0','caixa1','caixa2','caixa3','grito1','grito2','grito3','pix1','pique','banana','buzina','chiclete','figa','simpatia',...Modelos.ITENS])vaz(Modelos.icone(n,96),n);
+ for(const p of [...Modelos.JOGAVEIS,'gilmar','sema'])for(const h of ['normal','feliz','bravo','susto','cansado','sono'])vaz(Modelos.retrato(p,h,96),p+h);
+ for(const p of Modelos.JOGAVEIS)for(let k=0;k<4;k++){const v={pes:k,roupa:k,colete:k>1?1:0,cabeca:k,caixa:k,grito:k,pix:k&1};vaz(Modelos.corpo(p,v,96),p);vaz(Modelos.retrato(p,'feliz',96,v),p)}
+ for(const f of ['casca','poca']){const g=Modelos[f]();conta(g);c.add(g);r.render(c,cam);c.remove(g)}for(const p of [undefined,...Modelos.JOGAVEIS]){const g=Modelos.carrinho(p);max['carrinho '+p]=conta(g)[0];c.add(g);r.render(c,cam);c.remove(g)}
+ window.RES={erros:[...erros],combos,msPorVeste:+(tveste/combos).toFixed(3),max,pes,png,s:((performance.now()-t0)/1e3).toFixed(1)};window.PRONTO=true;
+})().catch(e=>{window.RES={falhou:e.stack};window.PRONTO=true});
+</script></html>
