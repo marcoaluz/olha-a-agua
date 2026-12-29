@@ -165,7 +165,7 @@ const Cena = {
 
   /* ---------- carros ---------- */
   noite() { const d = JG.rua && JG.rua.dia; return !!(d && (d.noite || d.clima === 'temporal' || d.clima === 'chuva' || d.clima === 'neblina')) || this.hora > .74; },
-  modelo(c) { let g = this.vivos.get(c.id); if (g) return g; const pi = this.piscina[c.tipo] = this.piscina[c.tipo] || []; g = pi.length > (c.tipo === 'moto' ? 1 : 3) ? pi.splice(Math.floor(Math.random() * pi.length), 1)[0] : Modelos.carro(c.tipo, c.semente); g.visible = true; g.userData.tipoV = c.tipo; g.userData.hum = ''; if (!g.parent) this.cena.add(g); this.vivos.set(c.id, g); g.userData.farois?.(this.noite()); return g; },
+  modelo(c) { let g = this.vivos.get(c.id); if (g) return g; const pi = this.piscina[c.tipo] = this.piscina[c.tipo] || [], on = JG.modo === 'online', sem = on ? c.semente % 9973 % 6 : c.semente, qual = on ? pi.findIndex(x => x.userData.semV === sem) : Math.floor(Math.random() * pi.length); /* online: o mesmo carro nas duas telas */ g = (on ? qual >= 0 : pi.length > (c.tipo === 'moto' ? 1 : 3)) ? pi.splice(qual, 1)[0] : Modelos.carro(c.tipo, sem); g.userData.semV = sem; g.visible = true; g.userData.tipoV = c.tipo; g.userData.hum = ''; if (!g.parent) this.cena.add(g); this.vivos.set(c.id, g); g.userData.farois?.(this.noite()); return g; },
   guardar(id) { const g = this.vivos.get(id); if (!g) return; g.visible = false; (this.piscina[g.userData.tipoV] = this.piscina[g.userData.tipoV] || []).push(g); this.vivos.delete(id); },
   carros(dt) {
     const ok = new Set(), r = JG.rua; if (r) for (const l of [...r.carros, r.motos]) for (const c of l) { if (c.tipo === 'barraca') continue;

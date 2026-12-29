@@ -9,9 +9,8 @@ O jogo fica guardado em `%APPDATA%\Olha a Agua\salvo.json`, com a versão anteri
 2. Nesta pasta, rode `npm install`.
 3. Rode `node montar.mjs`. O programa sai em `saida/OlhaAAgua-win32-x64`.
    - `node montar.mjs --demo` monta a demonstração: só o primeiro mundo.
-   - `npm start` abre sem montar.
+   - `npm start` abre sem montar (usa a última cópia em `jogo/`).
+   - A demo e o jogo inteiro têm arquivos de progresso separados.
 
-## Quando houver conta na Steam
-1. Crie `steam_appid.txt` nesta pasta com o número do jogo e rode `npm install steamworks.js`.
-2. No Steamworks, cadastre as conquistas com os mesmos nomes de `CONQUISTAS` em `js/dias.js` (`mundo_avenida`, `embalo8`...). O jogo já avisa a Steam quando cada uma sai.
-3. O online pela rede da Steam ainda precisa ser escrito e testado com duas contas: `window.NATIVO.sala` deve ter os métodos da classe `SalaLocal` de `js/rede.js`. O modo de dois jogadores no mesmo aparelho já serve para o Remote Play Together.
+## Steam
+O passo a passo para ligar conquistas e online, o que configurar na Steamworks e os testes com dois computadores estão em `docs/ONLINE_STEAM.md`. Sem isso o jogo funciona, só o online fica desligado.

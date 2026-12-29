@@ -7,6 +7,7 @@ Jogo em 3D para PC, que também roda no navegador. O jogador vende num farol bra
 - Windows: pasta `pc/` (ver `pc/LEIAME.md`).
 - `node testes/robo.js 0.6 1` joga a campanha sem tela e mostra as contas; `node testes/robo.js 0.5 6` resume seis campanhas.
 - `node testes/duelo.js 30` põe os 8 personagens uns contra os outros; `node testes/dupla.js` mede até onde vai uma dupla fraca, média e forte; `node testes/lados.js` confere se os dois lados da rua são justos; `node testes/idioma.js` acha texto sem inglês; `node testes/estrelas.js 8` e `node testes/estrelas.js festas` mostram quanto cada estrela custa a um jogador médio e a um bom.
+- `node testes/online.js` testa as regras da sala e `python testes/online_jogo.py duelo` (ou `dupla`) põe duas cópias do jogo jogando pela rede, com uma Steam de mentira; leva uns 5 minutos.
 
 ## Arquivos
 | Arquivo | O que faz |
@@ -17,6 +18,8 @@ Jogo em 3D para PC, que também roda no navegador. O jogador vende num farol bra
 | `js/rua.js` | Regras: trânsito, farol, pedidos, motos, novidades de cada lugar, golpes de chefe, passar mercadoria. Não desenha. |
 | `js/cerebro.js` | Inteligência do rival. Nível de 0 a 1; usa os mesmos comandos do jogador e sabe fugir de onda e de golpe. |
 | `js/rede.js` | Online: o anfitrião roda a rua e manda um retrato 15 vezes por segundo. |
+| `js/steam.js` | Telas do online pela Steam e `SalaSteam`, com os mesmos métodos de `SalaLocal`. Só no programa de Windows. |
+| `pc/sala.js`, `pc/steam.js` | Regras da sala (testáveis sem Steam) e a conversa com a Steam: amigos, convites, conexão, conquistas. Tudo em `docs/ONLINE_STEAM.md`. |
 | `js/efeitos.js` | O especial de cada personagem na tela: círculo de aviso no chão e os 8 atordoamentos (`FAZ`, `POSE`, `COR`), um por personagem. |
 | `js/perigos.js` | Desenha os perigos de rua dos dois lados: bicicletas da orla, fiscais do rapa no centro e tomatada na feira. As regras ficam em `rua.js` (`peri`). |
 | `js/cena.js` | Three.js: câmera, luz, balões, efeitos, quem está em cena. |
@@ -29,6 +32,7 @@ Jogo em 3D para PC, que também roda no navegador. O jogador vende num farol bra
 | `js/base3d.js`, `js/three.js` | Montador de malhas e a bandeira do Brasil (`pintaBrasil`); Three.js r180 (MIT, não editar). |
 | `fotos/fase1.jpg` a `fase45.jpg` | Foto de cada fase, usada na prévia "Amanhã" e no mapa. Mudou o visual de uma fase: `testes/fotos.py` refaz (precisa de Playwright). `festa1.jpg` a `festa7.jpg` são das festas: `testes/fotos_festas.py`. |
 | `ferramentas/gravar.mjs` | Grava vozes, músicas e sons de ambiente no ElevenLabs a partir de `ferramentas/roteiro.mjs`. |
+| `ferramentas/loja.py` | Capturas, cápsulas e ícones das conquistas para a página da Steam, tirados do próprio jogo. Com `programa`, refaz o ícone do Windows (`pc/icone.*`), que é o Seu Semá igual ao da loja. Tamanhos, demo e requisitos em `docs/STEAM_LOJA.md`. |
 | `ferramentas/trailer/` | O trailer de 43 s, 1080p60, em português e inglês: `tomadas.js` (cenas e legendas no compasso da música), `filmar.py` (filma quadro a quadro, com `--prova` para conferir antes) e `montar.py` (efeitos do jogo, trilha e volume). |
 
 ## Regras do jogo que não podem quebrar
@@ -56,8 +60,9 @@ Jogo em 3D para PC, que também roda no navegador. O jogador vende num farol bra
 3. Texto novo: português com acento dentro de `_()`, e a tradução em `EN`. Diga "clique": no celular vira "toque" sozinho.
 4. O PC é o alvo. A nitidez se ajusta em `Cena.NIVEIS` e `folga()`. As fileiras de carros precisam aparecer inteiras: quem cuida é `Cena.encaixar()`.
 5. Progresso na chave `olhaagua.v1`, formato `v: 3` (opções soltas, três campanhas em `vagas`). Se mudar o formato, converta o antigo em `converter()`.
-6. O retrato da rua no online tem limite de 4 KB (hoje chega a 2,1 KB).
+6. Mudou o que vai pela rede: aumente `PROTO` em `pc/steam.js`.
+7. O retrato da rua no online tem limite de 4 KB (hoje chega a 2,1 KB).
 
 ## Falta
 - Se um dia quiser, vozes gravadas: `docs/VOZES.md`. O ambiente (`ambiente/`) já está gravado e aprovado; as 10 músicas (`musica/`) estão gravadas e aprovadas. Gasta créditos: mostre a lista e o custo antes. Vozes ficam sintetizadas por decisão do dono.
-- Steam: conta, número do jogo, conquistas cadastradas com os mesmos `id` de `CONQUISTAS` e o online pela rede da Steam. Para o online, `window.NATIVO.sala` precisa de um objeto com os métodos de `SalaLocal` (`presence`, `peers`, `onPeers`, `join`, `leave`).
+- Steam: conta, número do jogo, conquistas cadastradas com os mesmos `id` de `CONQUISTAS` e os testes do online com dois computadores e duas contas (tabela em `docs/ONLINE_STEAM.md`). O online está escrito, mas só foi testado com uma Steam de mentira.
