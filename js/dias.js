@@ -20,7 +20,7 @@ const ORDEM = Object.keys(ITENS);
 
 /* ---------- elenco: qualquer um pode ser você ou o rival ---------- */
 const ELENCO_JOGO = {
-  dinho:  { nome: 'Dinho', g: 'm', cor: '#1c74e0', idade: 24, dom: 'Faz de tudo', txt: 'Vender em sequência rende 60% mais bônus. Corre 3% mais.', fx: j => { j.embalo *= 1.6; j.vel *= 1.03; } },
+  dinho:  { nome: 'Dinho', g: 'm', cor: '#1c74e0', idade: 24, dom: 'Faz de tudo', txt: 'Vender em sequência rende 15% mais bônus. Corre 7% mais.', fx: j => { j.embalo *= 1.15; j.vel *= 1.07; } },
   keila:  { nome: 'Keila', g: 'f', cor: '#e4002b', idade: 26, dom: 'Mão rápida', txt: 'Atende 28% mais rápido. Corre 3% mais.', fx: j => { j.serve *= .72; j.vel *= 1.03; } },
   nanda:  { nome: 'Nanda', g: 'f', cor: '#7a4be0', idade: 19, dom: 'Pé ligeiro', txt: 'Corre 18% mais, mas carrega 1 produto a menos.', fx: j => { j.vel *= 1.18; j.cap -= 1; } },
   bira:   { nome: 'Seu Bira', g: 'm', cor: '#0a8f4d', idade: 62, dom: 'Boa prosa', txt: 'Freguês espera 25% mais e dá mais gorjeta. Corre 6% menos.', fx: j => { j.pac *= 1.25; j.gorjeta += .15; j.vel *= .94; } },
@@ -29,6 +29,20 @@ const ELENCO_JOGO = {
   julia:  { nome: 'Júlia', g: 'f', cor: '#0d8c9c', idade: 21, dom: 'Boa de conta', txt: 'Vende tudo 5% mais caro e compra roupa 10% mais barato.', fx: j => { j.mult *= 1.055; j.desconto *= .9; } },
   leo:    { nome: 'Léo', g: 'm', cor: '#6f9a12', idade: 22, dom: 'Levanta rápido', txt: 'Caiu, levanta na metade do tempo. Corre 5% mais.', fx: j => { j.folego *= .5; j.vel *= 1.05; } },
 };
+
+/* ---------- especial: cada personagem tem o seu. Enche com o tempo e com vendas, avisa 1,5 segundo no chão e atordoa quem ficou no círculo.
+   O tempo do atordoamento é igual para todos; muda o jeito (fx, desenhado em efeitos.js) e o bônus de quem usou (rua.js, bonus) ---------- */
+const ESPECIAL = {
+  dinho:  { fx: 'gelo',  nome: 'Água gelada', txt: 'Congela quem estiver perto e puxa 1 produto do isopor para a sua caixa.', diz: 'Congelou!' },
+  keila:  { fx: 'raio',  nome: 'Mão elétrica', txt: 'Dá um choque em quem estiver perto. Suas próximas 3 vendas saem na hora.', diz: 'Choque!' },
+  nanda:  { fx: 'vento', nome: 'Pé de vento', txt: 'Um redemoinho roda quem estiver perto. Você dispara por um instante.', diz: 'Rodou!' },
+  bira:   { fx: 'sono',  nome: 'Conversa mole', txt: 'Quem estiver perto cai no sono. Suas próximas 2 vendas valem 25% mais.', diz: 'Dormiu!' },
+  cleide: { fx: 'chinelo', nome: 'Chinelada', txt: 'Um chinelo gigante achata quem estiver perto. Você fica protegida da próxima batida e vende uma 20% mais caro.', diz: 'Achatou!' },
+  zeca:   { fx: 'som',   nome: 'Som na caixa', txt: 'Quem estiver perto não para de dançar. A música chama 2 clientes a mais.', diz: 'Dançou!' },
+  julia:  { fx: 'conta', nome: 'Conta de cabeça', txt: 'Embaralha quem estiver perto com números. Suas próximas 2 vendas valem 15% mais.', diz: 'Deu nó!' },
+  leo:    { fx: 'bola',  nome: 'Bolada', txt: 'Chuta uma bola em quem estiver perto. Você ganha 1 de embalo.', diz: 'Bolada!' },
+};
+const ESP = { raio: 6, aviso: 1.5, dura: 1.7, tempo: 55, venda: .09, tombo: .12 }, STUNS = Object.values(ESPECIAL).map(e => e.fx);
 
 /* ---------- roupas e equipamentos: cada nível muda o visual e o jogo ---------- */
 const EQUIP = {
@@ -73,7 +87,7 @@ const MELHORIAS = [
 const VISUAL0 = () => ({ pes: 0, roupa: 0, colete: 0, cabeca: 0, caixa: 0, grito: 0, pix: 0 });
 /* perfil = { quem, equip, hab, tem } → números que a rua usa */
 function montarJogador(p) {
-  const j = { quem: p.quem, dinheiro: 0, estoque: {}, mao: [], cap: 4, vel: 5.35, serve: .82, gritos: 1, gritoN: 2, extra: 0, mult: 1, gorjeta: .2, pac: 1, embalo: 1, gelo: false, colete: false, noVerde: 2, clientes: 0, joca: false, compra: 1, desconto: 1, capa: false, folego: 1, firme: false, hab: { ...(p.hab || {}) } };
+  const j = { quem: p.quem, dinheiro: 0, estoque: {}, mao: [], cap: 4, vel: 5.35, serve: .82, gritos: 1, gritoN: 2, extra: 0, mult: 1, gorjeta: .2, pac: 1, embalo: 1, gelo: false, colete: false, noVerde: 2, clientes: 0, joca: false, compra: 1, desconto: 1, capa: false, folego: 1, firme: false, hab: { ...(p.hab || {}) }, tem: { ...(p.tem || {}) } };
   ELENCO_JOGO[p.quem].fx(j); for (const s of SLOTS) EQUIP[s].fx(j, (p.equip && p.equip[s]) || 0);
   for (const m of MELHORIAS) for (let i = 0; i < ((p.tem && p.tem[m.id]) || 0); i++) m.fx(j); return j;
 }
@@ -96,9 +110,9 @@ const BASE_CARROS = { hatch: 5, sedan: 4, fusquinha: 2, taxi: 2, picape: 2, suv:
    nivel: esperteza · regra: o que o lugar tem de próprio (rende só acerta a meta da dupla) */
 const MUNDOS = [
   { id: 'avenida', nome: 'Avenida', lugar: 'avenida', chefe: 'keila', hab: 'mao', verba: 170, nivel: 0.3, rival: 4, novo: 'Motos no corredor', regra: {} },
-  { id: 'orla', nome: 'Orla', lugar: 'orla', chefe: 'nanda', hab: 'pique', verba: 900, nivel: 0.6, rival: 2, novo: 'Banhista paga mais, mas a onda derruba quem está no corredor da praia', regra: { onda: 1 } },
-  { id: 'centro', nome: 'Centro', lugar: 'centro', chefe: 'zeca', hab: 'buzina', verba: 2300, nivel: 0.7, rival: 2, novo: 'O bonde ocupa a faixa do meio', regra: { bonde: 1 } },
-  { id: 'feira', nome: 'Feira livre', lugar: 'feira', chefe: 'cleide', hab: 'chiclete', verba: 3300, nivel: 0.69, rival: 2, novo: 'Barracas numa faixa e fregueses a pé, até com o sinal aberto', regra: { feira: 1, pes: 3 } },
+  { id: 'orla', nome: 'Orla', lugar: 'orla', chefe: 'nanda', hab: 'pique', verba: 900, nivel: 0.6, rival: 2, novo: 'Banhista paga mais. A onda pega o corredor da praia e, na mesma hora, o pelotão de bicicletas pega o outro', regra: { onda: 1 } },
+  { id: 'centro', nome: 'Centro', lugar: 'centro', chefe: 'zeca', hab: 'buzina', verba: 2300, nivel: 0.7, rival: 2, novo: 'O bonde ocupa a faixa do meio, e o rapa pega quem estiver correndo', regra: { bonde: 1, rapa: 1 } },
+  { id: 'feira', nome: 'Feira livre', lugar: 'feira', chefe: 'cleide', hab: 'chiclete', verba: 3300, nivel: 0.69, rival: 2, novo: 'Barracas numa faixa, fregueses a pé até com o sinal aberto e guerra de tomate', regra: { feira: 1, pes: 3, tomate: 1 } },
   { id: 'pedagio', nome: 'Pedágio', lugar: 'pedagio', chefe: 'julia', hab: 'figa', verba: 6500, nivel: 0.84, rival: 2, novo: 'Sem semáforo: cada cancela abre na sua hora', regra: { pedagio: 1, motos: 0, rende: .72 } },
   { id: 'estadio', nome: 'Estádio', lugar: 'estadio', chefe: 'leo', hab: 'banana', verba: 8800, nivel: 0.89, rival: 2, novo: 'A torcida empurra, e no gol todo mundo pede junto', regra: { torcida: 1, gol: 1 } },
   { id: 'ladeira', nome: 'Ladeira histórica', lugar: 'ladeira', chefe: 'bira', hab: 'simpatia', verba: 11000, nivel: 0.94, rival: 2, novo: 'Subir é lento, descer é rápido, e o que cai rola', regra: { ladeira: 1 } },
@@ -200,7 +214,7 @@ const FESTA_ABRE = 12;
 const FESTAS = [
   { nome: 'Farol maluco', rende: 0.6, clima: 'sol', evento: 'junina', ini: .34, farois: 8, maluco: [9, 21], verm: 14, turbo: 1.25, pedidos: 14, quer: { agua: 4, bala: 4, picole: 3, bandeira: 3 }, motos: 1, carros: CA({ van: 3 }), estrelas: [440, 580, 800], jornal: 'O Seu Semá tomou café demais. Fecha por nove segundos, fecha por vinte, ninguém sabe.' },
   { nome: 'Só dá picolé', clima: 'calor', farois: 5, verm: 24, turbo: 1.35, pedidos: 24, quer: { picole: 1 }, motos: 2, carros: CA({ van: 5, onibus: 2 }), estrelas: [680, 900, 1100], jornal: 'Quarenta e dois graus na orla. Ninguém quer mais nada, e todo mundo quer agora.' },
-  { nome: 'Dia do pagamento', rende: 1.4, clima: 'sol', noite: 1, evento: 'liquida', farois: 5, verm: 27, ouro: .25, pedidos: 14, quer: { oculos: 3, carreg: 3, flor: 3, bala: 3 }, motos: 2, carros: CA({ taxi: 6 }), estrelas: [2800, 3700, 4300], jornal: 'Caiu o salário da cidade inteira. Quem chama em dourado paga o triplo, mas não espera.' },
+  { nome: 'Dia do pagamento', rende: 1.25, clima: 'sol', noite: 1, evento: 'liquida', farois: 5, verm: 27, ouro: .25, pedidos: 20, quer: { oculos: 3, carreg: 3, flor: 3, bala: 3 }, motos: 2, carros: CA({ taxi: 6 }), estrelas: [3400, 4500, 5400], jornal: 'Caiu o salário da cidade inteira. Quem chama em dourado paga o triplo, mas não espera.' },
   { nome: 'Todo mundo a pé', rende: 0.83, clima: 'sol', noite: 1, evento: 'noturna', farois: 5, verm: 27, pedidos: 7, pes: 17, quer: { morango: 5, agua: 4, flor: 3, pano: 2 }, motos: 1, carros: CA(), estrelas: [2100, 2800, 3600], jornal: 'Faltou gasolina. A feira nunca viu tanta gente andando.' },
   { nome: 'Dia de excursão', clima: 'sol', tempo: 150, vapt: 1.25, turbo: 1.3, rende: .6, pedidos: 30, quer: { paoqueijo: 5, agua: 4, bala: 4, oculos: 2 }, carros: { onibus: 7, van: 6, hatch: 1 }, estrelas: [1250, 1650, 2150], jornal: 'Quarenta ônibus descendo a serra. Cada janela é um freguês com fome.' },
   { nome: 'Goleada', rende: 1.7, clima: 'sol', noite: 1, evento: 'jogo', goleada: 1, torcida: 0, farois: 5, verm: 28, pedidos: 9, quer: { bandeira: 5, amendoim: 5, agua: 4 }, motos: 1, carros: CA({ van: 4, picape: 4 }), estrelas: [2400, 3200, 4100], jornal: 'Sete a um ainda no primeiro tempo. A cada gol, a rua inteira quer comprar.' },
@@ -291,4 +305,4 @@ const CONQUISTAS = [
   { id: 'festa', nome: 'Rei da festa', txt: 'Ganhe três estrelas numa festa.', ic: 'estrela' },
   { id: 'casca', nome: 'Casca-grossa', txt: 'Termine a campanha com o rival no mais difícil.', ic: 'banana' },
 ];
-if (typeof module !== 'undefined') module.exports = { ITENS, ORDEM, ELENCO_JOGO, EQUIP, SLOTS, HABIL, HABS, MELHORIAS, VISUAL0, montarJogador, BASE_CARROS, DIAS, MUNDOS, FASES, FASE_DE, chefeDe, golpeDe, GOLPES, GOLPE_DE, NIVEL_CHEFE, temChefe, verbaDe, PISO, rivalCompra, vestirChefe, precoPeca, precoHab, quantoLevar, nomePeca, CONQUISTAS, reds, clientesPorFase, META_DUPLA, metades, diaDaRodada, FESTAS, FESTA_ABRE, faseN, verEstrela, contaEstrelas, estrelasDoMundo, TOTAL_ESTRELAS, DESAFIOS };
+if (typeof module !== 'undefined') module.exports = { ITENS, ORDEM, ELENCO_JOGO, ESPECIAL, ESP, STUNS, EQUIP, SLOTS, HABIL, HABS, MELHORIAS, VISUAL0, montarJogador, BASE_CARROS, DIAS, MUNDOS, FASES, FASE_DE, chefeDe, golpeDe, GOLPES, GOLPE_DE, NIVEL_CHEFE, temChefe, verbaDe, PISO, rivalCompra, vestirChefe, precoPeca, precoHab, quantoLevar, nomePeca, CONQUISTAS, reds, clientesPorFase, META_DUPLA, metades, diaDaRodada, FESTAS, FESTA_ABRE, faseN, verEstrela, contaEstrelas, estrelasDoMundo, TOTAL_ESTRELAS, DESAFIOS };
