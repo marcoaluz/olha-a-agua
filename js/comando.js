@@ -7,7 +7,7 @@ const HAB_TECLAS = ['KeyQ', 'KeyE', 'KeyR', 'KeyT', 'KeyF', 'KeyG', 'KeyH'], HAB
 const Comando = {
   jeito: 'mouse', sel: 0, ant: [], rep: 0, usouDir: false,
   controles() { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(p => p && p.connected && p.buttons.length >= 10); } catch (e) { return []; } },
-  marca(p) { const i = String(p && p.id || '').toLowerCase(); return /dualsense|dualshock|playstation|054c|wireless controller/.test(i) ? 'play' : /nintendo|joy-con|057e|pro controller/.test(i) ? 'nin' : 'xbox'; },
+  marca(p) { const i = String(p && p.id || '').toLowerCase(); return /xbox|xinput|045e/.test(i) ? 'xbox' : /dualsense|dualshock|playstation|054c|wireless controller/.test(i) ? 'play' : /nintendo|joy-con|057e|pro controller/.test(i) ? 'nin' : 'xbox'; },
   nomePad(p, b) { return NOMES_PAD[this.marca(p)][b] || ''; },
   mostra() { return this.jeito === 'controle' || !JG.toque; },
   muda(j) { if (this.jeito === j) return; this.jeito = j; document.body.classList.toggle('foco', j !== 'mouse'); Telas.ant = ''; if (JG.locais === 2 && JG.tela === 'dia') Telas.montarDuo(); },

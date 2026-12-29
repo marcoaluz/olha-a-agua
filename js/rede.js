@@ -3,7 +3,7 @@
    Um aparelho é o anfitrião: roda a rua de verdade e manda o retrato dela 15 vezes por segundo.
    O outro mostra esse retrato (RuaRemota) e manda só os comandos.
    Transporte: a sala da página no claude.ai; sem ela, BroadcastChannel (duas abas do mesmo navegador).
-   Para a Steam, basta uma sala com os mesmos métodos de SalaLocal (presence, peers, onPeers, join, leave) em window.NATIVO.sala. */
+   No programa de Windows a sala é a da Steam: js/steam.js entrega a SalaSteam, com os mesmos métodos de SalaLocal. */
 
 /* ---------- transporte de reserva: abas do mesmo navegador ---------- */
 class SalaLocal {
@@ -27,7 +27,7 @@ const Rede = {
   async abrir() {
     if (this.lobby) return this.tipo; let r = null;
     try { if (window.claude && window.claude.use) r = await Promise.race([window.claude.use('room'), new Promise(ok => setTimeout(() => ok(null), 9000))]); } catch (e) {}
-    if (window.NATIVO && NATIVO.sala) { this.tipo = 'steam'; this.lobby = NATIVO.sala; } else if (r) { this.tipo = 'online'; this.lobby = r; } else if (typeof BroadcastChannel !== 'undefined') { this.tipo = 'abas'; this.lobby = new SalaLocal('saguao'); } else return this.tipo = null; return this.tipo;
+    if (r) { this.tipo = 'online'; this.lobby = r; } else if (typeof BroadcastChannel !== 'undefined') { this.tipo = 'abas'; this.lobby = new SalaLocal('saguao'); } else return this.tipo = null; return this.tipo;
   },
   meu(s = this.lobby) { const p = s.peers().find(q => q.sameTab); return p ? p.peer : null; },
   /* quem está no saguão querendo jogar */
