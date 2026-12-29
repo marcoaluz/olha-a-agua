@@ -29,6 +29,7 @@ Jogo em 3D para PC, que também roda no navegador. O jogador vende num farol bra
 | `js/base3d.js`, `js/three.js` | Montador de malhas e a bandeira do Brasil (`pintaBrasil`); Three.js r180 (MIT, não editar). |
 | `fotos/fase1.jpg` a `fase45.jpg` | Foto de cada fase, usada na prévia "Amanhã" e no mapa. Mudou o visual de uma fase: `testes/fotos.py` refaz (precisa de Playwright). `festa1.jpg` a `festa7.jpg` são das festas: `testes/fotos_festas.py`. |
 | `ferramentas/gravar.mjs` | Grava vozes, músicas e sons de ambiente no ElevenLabs a partir de `ferramentas/roteiro.mjs`. |
+| `ferramentas/trailer/` | O trailer de 43 s, 1080p60, em português e inglês: `tomadas.js` (cenas e legendas no compasso da música), `filmar.py` (filma quadro a quadro, com `--prova` para conferir antes) e `montar.py` (efeitos do jogo, trilha e volume). |
 
 ## Regras do jogo que não podem quebrar
 - Mercadoria vale só para a fase e só é cobrada se a fase terminar (`P.pago`). O que sobra vira crédito (`haver`), menos o que tem `perde`.
