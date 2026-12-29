@@ -270,7 +270,7 @@ function voluta(c, x, y, e, gx, gy, cor, luz) {
   bola(c, 20, 20, 5, cor); bola(c, 34, 32, 3.6, cor); c.restore();
 }
 /* ---------------------------------------------- atlas de letreiros e adesivos */
-const LETRAS = new Atlas(2048, 1408);
+const LETRAS = new Atlas(2048, 1664);
 const PLACAS = ['OLÁ 1A23', 'SOL 4U40', 'VRÃ 0O26', 'BIP 2B22', 'RUA 7D07', 'MAR 3X10'];
 const FRASES = ['DEVAGAR EU TAMBÉM CHEGO', 'SAUDADE NÃO PAGA FRETE'];
 LETRAS
@@ -285,7 +285,8 @@ LETRAS
     ret(c, 0, 0, w, h, 0, '#12141d'); letra(c, '407', 64, h / 2 + 3, 76, { cor: '#ffb21a', fonte: PLACA }); letra(c, 'VILA ESPERANÇA', 372, h / 2 + 3, 80, { cor: '#ffc53d', fonte: PLACA, larg: 470 });
     c.fillStyle = 'rgba(18,20,29,.42)'; for (let x = 0; x < w; x += 5) c.fillRect(x, 0, 1.3, h); for (let y = 0; y < h; y += 5) c.fillRect(0, y, w, 1.3);
   })
-  .reg('onibusLado', 700, 110, (c, w, h) => { risca(c, [[0, 84], [160, 20, 330, 120, w, 28]], '#ffd400', 22); risca(c, [[0, 104], [180, 44, 330, 140, w, 54]], '#fffaf0', 10); letra(c, 'EXPRESSO ABRAÇO', 380, 34, 50, { cor: '#fffaf0', ali: 'center', larg: 440 }); })
+  .reg('onibusLado', 700, 110, (c, w, h) => { risca(c, [[0, 92], [160, 40, 330, 128, w, 60]], '#0b9a47', 30); risca(c, [[0, 84], [160, 26, 330, 116, w, 44]], '#ffd400', 18); risca(c, [[0, 106], [180, 60, 330, 146, w, 78]], '#fffaf0', 8); letra(c, 'EXPRESSO ABRAÇO', 270, 34, 46, { cor: '#fffaf0', ali: 'center', larg: 400 }); c.fillStyle = '#fffaf0'; c.fillRect(541, 3, 140, 100); pintaBrasil(c, 545, 7, 132, 92); })
+  .reg('brasil', 330, 231, (c, w, h) => pintaBrasil(c, 0, 0, w, h))
   .reg('aguaGelada', 640, 200, (c, w, h) => {
     ret(c, 0, 0, w, h, 26, '#fffdf4'); c.strokeStyle = '#0b6fd0'; c.lineWidth = 10; c.beginPath(); c.roundRect(10, 10, w - 20, h - 20, 20); c.stroke();
     letra(c, 'ÁGUA', w / 2 - 20, 66, 96, { cor: '#0b6fd0', sombra: '#9bdcff', ds: 6 }); letra(c, 'GELADA', w / 2 + 10, 142, 92, { cor: '#e4002b', sombra: '#ffd400', ds: 6, larg: 460 });
@@ -1507,7 +1508,7 @@ const MONTA = {
     par(s => { o.tubo([[s * 1.02, 2.72, -.12], [s * 1.2, 2.78, .12], [s * 1.3, 2.62, .17], [s * 1.3, 2.46, .16]], .03, PRETO, { rad: 8, seg: 14 }); o.caixa(.16, .42, .11, s * 1.3, 2.3, .15, TINTA, { r: .045 }); o.caixa(.115, .33, .02, s * 1.3, 2.3, .092, '#9fd0ee', { r: 0, k: METAL }); }); // orelhas de espelho
     colaLado(o, B, -2.4, -6.6, .72, 1.36, 'onibusLado', { nx: 4, ny: 2 }); colaLado(o, B, -.25, -9.35, .33, .42, null, { cor: S, nx: 3, ny: 1 }); par(s => vaoLado(o, B, s, [[-.2, 1.49], [-3, 1.49], [-9.4, 1.49]], { cor: CROMO, k: METAL, tom: 1, larg: .05, passo: 5 }));
     for (const z of [-.98, -5.2]) { o.add(remendo((u, t) => { const y = mix(.42, 1.46, t), zz = mix(z - .46, z + .46, u); return V(-B.lado(y, zz), y, zz); }, 1, 1, .01), '#2a4a66', { k: METAL }); vaoLado(o, B, -1, [[z, 1.46], [z, .42]], { cor: S, tom: 1, k: BRILHO, larg: .05 }); par(q => vaoLado(o, B, -1, [[z + q * .47, 1.48], [z + q * .47, .4]], { cor: PRETO, k: FOSCO, tom: 1, larg: .035 })); }
-    o.caixa(1.4, .2, 1.7, 0, 3.02, -3.0, '#e7edf2', { r: .07, k: BRILHO, somb: true }); for (let i = 0; i < 6; i++) o.caixa(1.1, .02, .1, 0, 3.125, -2.4 - i * .24, '#a9b8c8', { r: 0 }); for (const z of [-5.2, -7.6]) { o.caixa(.74, .08, .74, 0, 2.99, z, '#ffd400', { r: .035, k: BRILHO }); o.caixa(.5, .03, .5, 0, 3.035, z, '#ffb300', { r: 0 }); } for (const x of [-.94, .94]) colaTopo(o, T, x - .05, x + .05, -.5, -9.1, null, { cor: TINTA, nx: 1, ny: 2, k: PINTURA }); o.caixa(1.0, .4, .06, 0, 1.2, -9.59, '#2a3040', { r: 0 });
+    o.caixa(1.4, .2, 1.7, 0, 3.02, -3.0, '#e7edf2', { r: .07, k: BRILHO, somb: true }); for (let i = 0; i < 6; i++) o.caixa(1.1, .02, .1, 0, 3.125, -2.4 - i * .24, '#a9b8c8', { r: 0 }); colaTopo(o, T, -.84, .84, -4.55, -6.95, null, { cor: '#fffaf0', nx: 4, ny: 4, k: PINTURA }); o.add(remendo((u, t) => { const x = mix(.78, -.78, t), z = mix(-4.62, -6.88, u); return V(x, T.topo(x, z), z); }, 5, 4, .022), TINTA, { cel: LETRAS.cel('brasil'), k: PINTURA }); for (const z of [-8.2]) { o.caixa(.74, .08, .74, 0, 2.99, z, '#ffd400', { r: .035, k: BRILHO }); o.caixa(.5, .03, .5, 0, 3.035, z, '#ffb300', { r: 0 }); } for (const x of [-.94, .94]) colaTopo(o, T, x - .05, x + .05, -.5, -9.1, null, { cor: TINTA, nx: 1, ny: 2, k: PINTURA }); o.caixa(1.0, .4, .06, 0, 1.2, -9.59, '#2a3040', { r: 0 });
     return { R, abre, mot: [c.bx, 1.62, c.banco, 1.22], pass: J.slice(0, 3).map(([a, b]) => [.84, 1.90, (a + b) / 2 + .12, 1.2]) };
   },
   caminhao(o, v, l, n) {

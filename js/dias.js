@@ -110,9 +110,9 @@ const BASE_CARROS = { hatch: 5, sedan: 4, fusquinha: 2, taxi: 2, picape: 2, suv:
    nivel: esperteza · regra: o que o lugar tem de próprio (rende só acerta a meta da dupla) */
 const MUNDOS = [
   { id: 'avenida', nome: 'Avenida', lugar: 'avenida', chefe: 'keila', hab: 'mao', verba: 170, nivel: 0.3, rival: 4, novo: 'Motos no corredor', regra: {} },
-  { id: 'orla', nome: 'Orla', lugar: 'orla', chefe: 'nanda', hab: 'pique', verba: 900, nivel: 0.6, rival: 2, novo: 'Banhista paga mais, mas a onda derruba quem está no corredor da praia', regra: { onda: 1 } },
-  { id: 'centro', nome: 'Centro', lugar: 'centro', chefe: 'zeca', hab: 'buzina', verba: 2300, nivel: 0.7, rival: 2, novo: 'O bonde ocupa a faixa do meio', regra: { bonde: 1 } },
-  { id: 'feira', nome: 'Feira livre', lugar: 'feira', chefe: 'cleide', hab: 'chiclete', verba: 3300, nivel: 0.69, rival: 2, novo: 'Barracas numa faixa e fregueses a pé, até com o sinal aberto', regra: { feira: 1, pes: 3 } },
+  { id: 'orla', nome: 'Orla', lugar: 'orla', chefe: 'nanda', hab: 'pique', verba: 900, nivel: 0.6, rival: 2, novo: 'Banhista paga mais. A onda pega o corredor da praia e, na mesma hora, o pelotão de bicicletas pega o outro', regra: { onda: 1 } },
+  { id: 'centro', nome: 'Centro', lugar: 'centro', chefe: 'zeca', hab: 'buzina', verba: 2300, nivel: 0.7, rival: 2, novo: 'O bonde ocupa a faixa do meio, e o rapa pega quem estiver correndo', regra: { bonde: 1, rapa: 1 } },
+  { id: 'feira', nome: 'Feira livre', lugar: 'feira', chefe: 'cleide', hab: 'chiclete', verba: 3300, nivel: 0.69, rival: 2, novo: 'Barracas numa faixa, fregueses a pé até com o sinal aberto e guerra de tomate', regra: { feira: 1, pes: 3, tomate: 1 } },
   { id: 'pedagio', nome: 'Pedágio', lugar: 'pedagio', chefe: 'julia', hab: 'figa', verba: 6500, nivel: 0.84, rival: 2, novo: 'Sem semáforo: cada cancela abre na sua hora', regra: { pedagio: 1, motos: 0, rende: .72 } },
   { id: 'estadio', nome: 'Estádio', lugar: 'estadio', chefe: 'leo', hab: 'banana', verba: 8800, nivel: 0.89, rival: 2, novo: 'A torcida empurra, e no gol todo mundo pede junto', regra: { torcida: 1, gol: 1 } },
   { id: 'ladeira', nome: 'Ladeira histórica', lugar: 'ladeira', chefe: 'bira', hab: 'simpatia', verba: 11000, nivel: 0.94, rival: 2, novo: 'Subir é lento, descer é rápido, e o que cai rola', regra: { ladeira: 1 } },

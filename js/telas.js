@@ -4,7 +4,7 @@
 const TELAS = ['menu', 'hud', 'deposito', 'balanco', 'melhoria', 'escolha', 'camelo', 'painel', 'pausa', 'conversa', 'mapa'];
 const Telas = {
   mostrar(...q) {
-    for (const i of TELAS) $(i).hidden = !q.includes(i); const j = JG.tela === 'dia'; $('bPausa').hidden = !j || JG.modo === 'online'; $('bCam').hidden = !j || JG.locais === 2; $('partilha').hidden = JG.tela !== 'menu'; $('bFecha').hidden = JG.tela !== 'menu' || !window.NATIVO; $('canto').classList.toggle('jogo', j); $('baloes').hidden = !j && JG.tela !== 'pausa';
+    for (const i of TELAS) $(i).hidden = !q.includes(i); const j = JG.tela === 'dia'; $('bPausa').hidden = !j || JG.modo === 'online'; $('bFim').hidden = !j || JG.modo !== 'infinito'; $('bCam').hidden = !j || JG.locais === 2; $('partilha').hidden = JG.tela !== 'menu'; $('bFecha').hidden = JG.tela !== 'menu' || !window.NATIVO; $('canto').classList.toggle('jogo', j); $('baloes').hidden = !j && JG.tela !== 'pausa';
     $('mesa').hidden = $('habs').hidden = JG.locais === 2; $('duo').hidden = JG.locais !== 2; $('anal').hidden = JG.locais === 2 || P.ctrl !== 'analogico'; const f = document.activeElement; if (f && f !== document.body) f.blur(); if (Comando.jeito !== 'mouse') Comando.focar(); else { const b = document.querySelector('.folha:not([hidden]) .b:not([disabled])'); if (b) b.focus({ preventScroll: true }); } Cena.encaixe = 0;
   },
   retrato(q, h = 'normal', visual) { const c = q + '_' + h + '_' + JSON.stringify(visual || 0); if (!JG.ret[c]) { try { JG.ret[c] = Modelos.retrato(q, h, 256, visual); } catch (e) { JG.ret[c] = Modelos.retrato(q, h, 256); } const k = Object.keys(JG.ret); if (k.length > 70) delete JG.ret[k[0]]; } return JG.ret[c]; },

@@ -34,3 +34,11 @@ function pintar(w, h, fn, op = {}) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (op.repete) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...op.repete); } return t;
 }
 function sorteador(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+/* bandeira do Brasil pintada num canvas, com faixa, lema e estrelas; usada nos ônibus, no muro do estádio e nos mastros */
+function pintaBrasil(c, x, y, w, h) {
+  const u = h / 14, X = w / 2, Y = h / 2, R = 3.5 * u; c.save(); c.translate(x, y); c.fillStyle = '#0b9a47'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffd91a'; c.beginPath(); c.moveTo(X, 1.3 * u); c.lineTo(w - 1.3 * u, Y); c.lineTo(X, h - 1.3 * u); c.lineTo(1.3 * u, Y); c.closePath(); c.fill();
+  c.beginPath(); c.arc(X, Y, R, 0, Math.PI * 2); c.fillStyle = '#143f9f'; c.fill(); c.clip(); c.strokeStyle = '#fff'; c.lineWidth = .8 * u; c.beginPath(); c.arc(X - 2 * u, h, 8.1 * u, Math.PI, Math.PI * 2); c.stroke();
+  c.fillStyle = '#fff'; for (const [a, b, r] of [[1.6, -1.7, .16], [-2.4, .2, .15], [-1.5, 1.1, .2], [-2.1, 1.8, .13], [-.6, .7, .13], [.2, 1.3, .2], [.1, 2.3, .16], [-.7, 2.1, .12], [1.1, .9, .14], [1.3, 1.9, .18], [2.2, 1.2, .15], [.8, 2.8, .12], [-1.1, 2.9, .13], [2, 2.2, .11]]) { c.beginPath(); c.arc(X + a * u, Y + b * u, r * u, 0, 7); c.fill(); }
+  if (h > 90) { const t = 'ORDEM E PROGRESSO'; c.fillStyle = '#0b8a3e'; c.font = `800 ${.62 * u}px "Barlow Condensed",Arial,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let i = 0; i < t.length; i++) { c.save(); c.translate(X - 2 * u, h); c.rotate((15 + (i - 8) * 2.75) * Math.PI / 180); c.fillText(t[i], 0, -8.08 * u); c.restore(); } }
+  c.restore();
+}

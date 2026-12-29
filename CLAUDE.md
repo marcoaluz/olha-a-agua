@@ -18,6 +18,7 @@ Jogo em 3D para PC, que também roda no navegador. O jogador vende num farol bra
 | `js/cerebro.js` | Inteligência do rival. Nível de 0 a 1; usa os mesmos comandos do jogador e sabe fugir de onda e de golpe. |
 | `js/rede.js` | Online: o anfitrião roda a rua e manda um retrato 15 vezes por segundo. |
 | `js/efeitos.js` | O especial de cada personagem na tela: círculo de aviso no chão e os 8 atordoamentos (`FAZ`, `POSE`, `COR`), um por personagem. |
+| `js/perigos.js` | Desenha os perigos de rua dos dois lados: bicicletas da orla, fiscais do rapa no centro e tomatada na feira. As regras ficam em `rua.js` (`peri`). |
 | `js/cena.js` | Three.js: câmera, luz, balões, efeitos, quem está em cena. |
 | `js/telas.js` | Menus, mapa, campanhas guardadas, escolha, depósito, camelódromo, balanço, conversa, painel do jogo. |
 | `js/comando.js` | Teclado e controle no jogo e nos menus; nomes das teclas e botões na tela. |
@@ -25,7 +26,7 @@ Jogo em 3D para PC, que também roda no navegador. O jogador vende num farol bra
 | `js/modelos.js` | Carros, bonde, os 8 personagens com roupa por peça e traje de gala, pedestres, ícones, retratos. |
 | `js/cenario.js` | Os 7 lugares, luz por hora do dia, clima, festas, onda, cancelas, loja, apagão. |
 | `js/som.js`, `js/gravacoes.js` | Música por lugar, efeitos e fundo de cada lugar (`FUNDO`) sintetizados; o que for gravado entra em `gravacoes.js` (o ambiente e as músicas já são gravados, em `ambiente/` e `musica/`; o ambiente tem o sintetizado de reserva). O ambiente tem volume próprio (`P.volA`) e fica abaixo da música. |
-| `js/base3d.js`, `js/three.js` | Montador de malhas; Three.js r180 (MIT, não editar). |
+| `js/base3d.js`, `js/three.js` | Montador de malhas e a bandeira do Brasil (`pintaBrasil`); Three.js r180 (MIT, não editar). |
 | `fotos/fase1.jpg` a `fase45.jpg` | Foto de cada fase, usada na prévia "Amanhã" e no mapa. Mudou o visual de uma fase: `testes/fotos.py` refaz (precisa de Playwright). `festa1.jpg` a `festa7.jpg` são das festas: `testes/fotos_festas.py`. |
 | `ferramentas/gravar.mjs` | Grava vozes, músicas e sons de ambiente no ElevenLabs a partir de `ferramentas/roteiro.mjs`. |
 
@@ -39,7 +40,9 @@ Jogo em 3D para PC, que também roda no navegador. O jogador vende num farol bra
 - O que o jogador escolhe aparece na rua (`Cena.ajudas`): Seu Semá com a xícara (`sema.userData.cafe`), placas pintadas, o sobrinho Joca no isopor e a habilidade em uso girando em volta de quem usa. `montarJogador` guarda os jeitinhos em `j.tem`.
 - Ninguém fala palavra de verdade: `som.papo(texto, altura)` inventa as sílabas e usa o texto só para o ritmo.
 - Cada personagem tem um especial (`ESPECIAL` e `ESP` em `dias.js`; `especial`, `passoEspecial` e `bonus` em `rua.js`). Enche com o tempo no vermelho e com vendas, avisa 1,5 segundo com um círculo de 6 m e atordoa o rival que ficou dentro. Saída: sair do círculo, figa ou derrubar quem está usando. O tempo do atordoamento é igual para todos; mudam o desenho (`v.stun`) e o bônus. Em dupla só vale o bônus. Tecla X (de dois: X e M), RT no controle, letra `k` no online.
-- Encostado num carro, a pessoa está segura de moto, onda, torcida e patins.
+- Encostado num carro, a pessoa está segura de moto, onda, bicicleta, fiscal, torcida e patins.
+- Todo perigo de lugar pega os dois lados da rua por igual. Orla: onda na esquerda e bicicletas na direita, juntas. Centro: bonde e dois fiscais espelhados (`passoRapa`; só pega quem está correndo). Feira: barracas, fregueses e tomates em pares espelhados (`passoTomate`). Mexeu nisso: `testes/lados.js` tem de dar perto de meio a meio.
+- O modo sem fim tem botão Sair (`#bFim`) ao lado da pausa; encerrar guarda o recorde e vai para o balanço.
 - Se o jogador escolhe um chefe, o Dinho assume o mundo dele e copia o golpe do mundo anterior.
 - Cada fase tem três estrelas: dinheiro (ou vencer o duelo), desafio do dia e capricho (ou vencer o rival). `P.estrelas[i]` guarda quais foram ganhas (bits 1, 2 e 4) e estrela ganha não se perde. Um jogador médio faz umas 87 das 135; um bom, umas 107.
 - Festa abre com 12 estrelas no mundo, não tem rival nem depósito, usa `i` de 100 a 106 e paga um terço ao jogador. Também cai em uma de cada quatro rodadas das partidas de dois.
