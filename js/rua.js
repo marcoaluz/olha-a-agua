@@ -1,7 +1,7 @@
 'use strict';
 /* OLHA A ÁGUA! · rua.js — simulação da rua: trânsito, farol, pedidos e dois vendedores com as mesmas regras.
    Não desenha nada. Roda igual no navegador, nos testes (node testes/robo.js) e no aparelho anfitrião do online. */
-const FAIXAS = [-3.6, 0, 3.6], CORR = [-5.4, -1.8, 1.8, 5.4], TRAV = 1.7;
+const FAIXAS = [-3.6, 0, 3.6], CORR = [-5.4, -1.8, 1.8, 5.4], TRAV = 1.7, FIM_RUA = -33.5; // FIM_RUA: até onde se anda na rua
 const BASES = [{ x: 6.7, z: TRAV }, { x: -6.7, z: TRAV }];
 const TAM = { hatch: [4, 1.95], sedan: [4.6, 1.95], suv: [4.7, 2.1], taxi: [4.5, 1.95], fusquinha: [3.8, 1.85], van: [5, 2.15], onibus: [9.6, 2.45], caminhao: [8.4, 2.35], picape: [5, 2], moto: [2.1, .75], bonde: [14.5, 2.4], barraca: [4, 2.6], pe: [.5, .5], bote: [3, 1.9] };
 const DZ = { onibus: [1.6, 4.4, 7], van: [1.3, 3.3], bonde: [2.2, 5.4, 8.6, 11.8], bote: [.85, 2.1] }, CABE = { onibus: 3, van: 2, bonde: 4, bote: 2 };
@@ -127,7 +127,7 @@ class Rua {
         c.v = Math.max(0, c.v + a * dt); c.z += c.v * dt;
         const quer = c.ped.some(p => p.est === 'espera' || p.est === 'atende'); if (quer || c.jan > .001) c.jan += ((quer ? 1 : 0) - c.jan) * Math.min(1, dt * 5); c.mao += ((quer ? 1 : 0) - c.mao) * Math.min(1, dt * 4);
         if (c.v < .3 && this.fase === 'vermelho' || pg && this.fase === 'vermelho' || c.v < .4 && c.leva === this.liberada && c.z < 0) for (const p of c.ped) {
-          if (p.est === 'nasce' && this.fase === 'vermelho' && c.v < .3) { p.em -= dt; if (p.em <= 0) { const m = Math.max(...this.v.map(v => v.j.pac)); p.max *= m; p.t = p.max; p.est = 'espera'; this.diz('pedido', { p }); } }
+          if (p.est === 'nasce' && this.fase === 'vermelho' && c.v < .3) { p.em -= dt; if (p.em <= 0 && c.z - p.dz > FIM_RUA) { /* a fila que sobra para fora da rua só chama quando entra nela */ const m = Math.max(...this.v.map(v => v.j.pac)); p.max *= m; p.t = p.max; p.est = 'espera'; this.diz('pedido', { p }); } }
           if (p.est === 'espera' && !calma && p.preso === undefined) { p.t -= dt; if (p.t <= 0) this.desiste(p); }
         }
         if (c.v > .9 && (pg ? c.z > .5 : c.leva <= this.liberada)) for (const p of c.ped) if (p.est === 'espera') this.desiste(p, 1);
@@ -203,9 +203,9 @@ class Rua {
   }
   passoMotos(dt) {
     for (const m of this.motos) {
-      m.freia = Math.max(0, m.freia - dt); let alvo = this.fase === 'verde' || this.fase === 'fim' ? 12 : 7.6;
+      const entrou = m.z > FIM_RUA + 2; if (entrou) m.freia = Math.max(0, m.freia - dt); let alvo = this.fase === 'verde' || this.fase === 'fim' ? 12 : 7.6;
       if ((this.fase === 'vermelho' || this.fase === 'amarelo') && m.z < .9) { let g = .9 - m.z; for (const o of this.motos) if (o !== m && o.c === m.c && o.z > m.z) g = Math.min(g, o.z - 2.6 - m.z); alvo = Math.min(alvo, Math.max(0, g * 2.2)); }
-      if (m.freia > 0) alvo = 0;
+      if (m.freia > 0 && entrou) alvo = 0; // chamada de longe: só para depois de entrar na rua
       for (const e of this.v) { const dz = e.z - m.z, junto = Math.abs(e.x - CORR[m.c]) < .75 && dz > -.6 && dz < 6; if (junto && dz > 1.2 && (e.j.colete || m.ped.some(p => p.est === 'espera') && e.acao && e.acao.car === m)) alvo = Math.min(alvo, Math.max(0, (dz - 1.6) * 2)); }
       m.v += lim(alvo - m.v, -16 * dt, 7 * dt); if (m.v < .02) m.v = 0; m.z += m.v * dt;
       for (const e of this.v) if (m.v > 2.5 && Math.abs(e.x - CORR[m.c]) < .7 && Math.abs(e.z - m.z + .6) < 1.05 && e.est === 'anda' && e.buz <= 0) { e.buz = 2; if (this.protege(e)) continue; this.tontear(e, 1.1, true); this.diz('batida', { x: e.x, z: e.z, i: e.i }); }
@@ -223,7 +223,7 @@ class Rua {
 
   /* ---------- caminho entre os carros ---------- */
   vaos(f) { const l = this.vaos0(f); return this.caixotes.length ? l.filter(z => !this.caixotes.some(k => k.f === f && Math.abs(k.z - z) < 1)) : l; }
-  vaos0(f) { const q = this.carros[f], v = [TRAV]; let ant = null; for (const c of q) { if (c.z < 2 && c.z > -46) { if (ant && ant.z - ant.len - c.z > 1.25) v.push((ant.z - ant.len + c.z) / 2); } ant = c; } const u = q[q.length - 1]; if (u && u.v < 1) v.push(u.z - u.len - 1.2); else if (!u) v.push(-6, -12, -18, -24); return v; }
+  vaos0(f) { const q = this.carros[f], v = [TRAV]; let ant = null; for (const c of q) { if (c.z < 2 && c.z > -46) { if (ant && ant.z - ant.len - c.z > 1.25) v.push((ant.z - ant.len + c.z) / 2); } ant = c; } const u = q[q.length - 1]; if (u && u.v < 1) v.push(u.z - u.len - 1.2); else if (!u) v.push(-6, -12, -18, -24); return v.filter(z => z > FIM_RUA - .5); } // vão fora da rua não serve de passagem
   /* onde encostar para atender: cada um vai pela janela do lado da sua calçada, então ninguém sai na frente */
   alvoDe(a, v = this.eu, lado = v.base.x > 0 ? 1 : -1) { if (a.ponto) return a.ponto; if (a.car) return a.car.pe ? { c: a.car.c, x: a.car.c === 3 ? 5.55 : this.dia.feira ? a.car.c ? -1.75 : -5.5 : -5.55, z: a.car.fz + (this.dia.feira && a.car.c < 3 ? .8 : 0) } : a.car.moto ? { c: a.car.c, x: a.car.x + .75, z: a.car.z - 1 } : { c: a.car.f + (lado > 0 ? 1 : 0), x: a.car.x + lado * (a.car.w / 2 + .42), z: a.car.z - a.p.dz }; return null; }
   planejar(v, a, de) {
@@ -280,7 +280,7 @@ class Rua {
   piso(v) { if (this.atos && this.atos.noCortejo(v.x, v.z)) return .55; if (!this.atos || !this.atos.naAgua(v.x, v.z)) { v.pisa = 0; return 1; } if (!v.pisa) { v.pisa = 1; this.diz('pisou', { i: v.i, x: v.x, z: v.z }); } return .58; }
   molhado() { return this.clima === 'chuva' || this.clima === 'temporal'; }
   /* controle manual: anda livre, encosta nos carros e desliza até o vão */
-  ocupado(x, z) { if (x > 8.9 || x < -8.9 || z > 3.7 || z < -34) return true; for (let f = 0; f < 3; f++) for (const c of this.carros[f]) if (Math.abs(x - c.x) < c.w / 2 + .3 && z < c.z + .3 && z > c.z - c.len - .3) return c; for (const k of this.caixotes) if (Math.abs(x - FAIXAS[k.f]) < 1.45 && Math.abs(z - k.z) < .8) return { x: FAIXAS[k.f], z: k.z }; return false; }
+  ocupado(x, z) { if (x > 8.9 || x < -8.9 || z > 3.7 || z < FIM_RUA - .5) return true; for (let f = 0; f < 3; f++) for (const c of this.carros[f]) if (Math.abs(x - c.x) < c.w / 2 + .3 && z < c.z + .3 && z > c.z - c.len - .3) return c; for (const k of this.caixotes) if (Math.abs(x - FAIXAS[k.f]) < 1.45 && Math.abs(z - k.z) < .8) return { x: FAIXAS[k.f], z: k.z }; return false; }
   passoLivre(v, dt, forca) {
     const k = Math.min(1, forca), an = v.vel * (this.molhado() && !v.j.capa ? .93 : 1) * this.piso(v) * k * dt, ux = v.stick.x / forca, uz = v.stick.z / forca; let mx = ux * an, mz = uz * an * this.rampa(uz); const preso = this.ocupado(v.x, v.z);
     if (preso && preso.z !== undefined) { const lado = v.x >= preso.x ? 1 : -1; v.x += lado * 6 * dt; } // carro chegou perto: ele sai para o corredor
@@ -428,4 +428,4 @@ class Rua {
   todosPedidos() { const l = []; for (const f of this.carros) for (const c of f) for (const p of c.ped) if (p.est === 'espera' || p.est === 'atende') l.push(p); for (const q of [this.motos, this.gente]) for (const m of q) for (const p of m.ped) if (p.est === 'espera' || p.est === 'atende') l.push(p); return l; }
   pedido(id) { for (const p of this.todosPedidos()) if (p.id === id) return p; return null; }
 }
-if (typeof module !== 'undefined') module.exports = { TOMATE, sorteia, CABE, DZ, Rua, Vendedor, BARRACAS, TURNO, FAIXAS, CORR, TAM, TIPOS_V, PASSO, TRAV, BASES, JANELA, lim, sorte };
+if (typeof module !== 'undefined') module.exports = { TOMATE, sorteia, CABE, DZ, Rua, Vendedor, BARRACAS, TURNO, FAIXAS, CORR, TAM, TIPOS_V, PASSO, TRAV, FIM_RUA, BASES, JANELA, lim, sorte };
