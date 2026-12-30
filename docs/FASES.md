@@ -114,3 +114,8 @@ Entra um ato por rodada, e só os que valem igual para os dois lados da rua: exc
 - **Novos:** `js/atos.js`, `js/palco.js`, `js/palco2.js`, `testes/atos.py`, `testes/regras_atos.js`, `testes/atos_dois.js` e este relatório.
 - **Mudados:** `index.html`; em `js/`: `cena`, `cenario`, `cerebro`, `dias`, `idioma`, `jogo`, `modelos`, `perigos`, `rede`, `rua`, `som` e `telas`; `pc/steam.js` (número da versão do online); `CLAUDE.md`; em `testes/`: `fotos.py`, `fotos_festas.py`, `idioma.js`, `online_jogo.py` e `robo.js`; fotos das fases 14, 15, 18, 21, 24, 40 e 42.
 - O formato das campanhas guardadas não mudou.
+
+## Depois do teste geral, em 30 de dezembro de 2026
+- **Defeito corrigido:** quando a fila passava do fim da rua (fase 21 e todo o Pedágio), carros que não apareciam na tela já chamavam. O rival ia vender lá fora, sem ninguém ver, e clicar no balão da borda levava o jogador para onde as setas não funcionavam mais. Agora o carro só chama, e a moto só para, quando já entrou na rua (`FIM_RUA` em `rua.js`).
+- **Efeito medido:** na fase 21, os clientes perdidos sem culpa caíram de 20 para 5; no Pedágio, os dois lados vendem de 14% a 21% mais. O total de estrelas quase não mudou (médio: 91 de 135; bom: 112).
+- **Dificuldade depois do conserto:** em 13 campanhas, o jogador médio vence 58% das fases com chefe. A reta final (43 a 45) ficou mais dura: 10 vitórias em 39, contra 17 em 39 antes, porque o rival já não perde tempo fora da rua. Nada trava, porque ali a derrota só custa a estrela e o prêmio.

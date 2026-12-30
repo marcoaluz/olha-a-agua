@@ -11,7 +11,7 @@ const Efeitos = (() => {
   const figuras = {}; // letra ou desenho sempre virado para a câmera
   const figura = (txt, cor, borda = '#23222c') => figuras[txt + cor] ||= pintar(128, 128, c => { c.font = '96px Knewave, Impact, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = 16; c.strokeStyle = borda; c.strokeText(txt, 64, 68); c.fillStyle = cor; c.fillText(txt, 64, 68); });
   const placa = (txt, cor, pai, borda) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: figura(txt, cor, borda), transparent: true, depthWrite: false, toneMapped: false })); pai.add(s); return s; };
-  const peca = (fx, pai, k = 1) => { const o = Modelos.habilidade('esp_' + fx); o.scale.setScalar(k); o.traverse(x => { x.castShadow = false; if (x.isMesh && (fx === 'raio' || fx === 'sono')) x.material = new THREE.MeshBasicMaterial({ map: [x.material].flat()[0].map, vertexColors: true, toneMapped: false }); }); const g = new THREE.Group(); g.add(o); pai.add(g); return g; };
+  const peca = (fx, pai, k = 1) => { const o = Modelos.habilidade('esp_' + fx); o.scale.setScalar(k); o.traverse(x => { x.castShadow = false; if (x.isMesh && (fx === 'raio' || fx === 'sono')) x.material = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }); /* sem a folha de adesivos: o canto vazio dela deixava a peça preta */ }); const g = new THREE.Group(); g.add(o); pai.add(g); return g; };
   const anel = (r, e, cor, op) => new THREE.Mesh(new THREE.RingGeometry(r - e, r, 48).rotateX(-Math.PI / 2), cru(cor, op, { side: THREE.DoubleSide }));
 
   /* cada um devolve passo(k, t, p): k = segundos desde que pegou, t = relógio, p = boneco. pose diz ao boneco o que fazer */
