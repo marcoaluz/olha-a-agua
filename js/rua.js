@@ -3,8 +3,8 @@
    Não desenha nada. Roda igual no navegador, nos testes (node testes/robo.js) e no aparelho anfitrião do online. */
 const FAIXAS = [-3.6, 0, 3.6], CORR = [-5.4, -1.8, 1.8, 5.4], TRAV = 1.7;
 const BASES = [{ x: 6.7, z: TRAV }, { x: -6.7, z: TRAV }];
-const TAM = { hatch: [4, 1.95], sedan: [4.6, 1.95], suv: [4.7, 2.1], taxi: [4.5, 1.95], fusquinha: [3.8, 1.85], van: [5, 2.15], onibus: [9.6, 2.45], caminhao: [8.4, 2.35], picape: [5, 2], moto: [2.1, .75], bonde: [14.5, 2.4], barraca: [4, 2.6], pe: [.5, .5] };
-const DZ = { onibus: [1.6, 4.4, 7], van: [1.3, 3.3], bonde: [2.2, 5.4, 8.6, 11.8] }, CABE = { onibus: 3, van: 2, bonde: 4 };
+const TAM = { hatch: [4, 1.95], sedan: [4.6, 1.95], suv: [4.7, 2.1], taxi: [4.5, 1.95], fusquinha: [3.8, 1.85], van: [5, 2.15], onibus: [9.6, 2.45], caminhao: [8.4, 2.35], picape: [5, 2], moto: [2.1, .75], bonde: [14.5, 2.4], barraca: [4, 2.6], pe: [.5, .5], bote: [3, 1.9] };
+const DZ = { onibus: [1.6, 4.4, 7], van: [1.3, 3.3], bonde: [2.2, 5.4, 8.6, 11.8], bote: [.85, 2.1] }, CABE = { onibus: 3, van: 2, bonde: 4, bote: 2 };
 const BARRACAS = [[-1.2, -5.2], [-7, -11], [-12.8, -16.8], [-18.6, -22.6], [-24.4, -28.4]], VAO_FEIRA = [-6.1, -11.9, -17.7, -23.5];
 const TURNO = 33; // no pedágio não há sinal: gritos e habilidades voltam a cada 33 segundos
 const TIPOS_V = Object.keys(TAM);
@@ -17,7 +17,7 @@ function sorte(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.
 class Vendedor {
   constructor(i, j) {
     Object.assign(this, { i, quem: j.quem, j, base: BASES[i], x: BASES[i].x, z: BASES[i].z, fila: [], acao: null, rota: [], est: 'parado', t: 0, max: 1, dir: 0, anda: 0, buz: 0, espera: 0, seq: 0, seqT: 0, gritos: j.gritos, usos: {}, pique: 0, lento: 0, figa: 0, simp: 0, imune: 0, leve: 0, raca: 0, arr: 0, livreT: 0, passaT: 0, esp: 0, espT: 0, stun: '', conta: 0,
-      stick: { x: 0, z: 0 }, manual: false, mexeu: 9, perto: 0, tot: { vendas: 0, fat: 0, gorj: 0, embalo: 0, por: {}, verde: 0, roubos: 0, tombos: 0, passes: 0, esc: 0, tipo: {}, gol: 0, ouro: 0, gritou: 0 } }); this.recarrega();
+      stick: { x: 0, z: 0 }, manual: false, mexeu: 9, perto: 0, tot: { vendas: 0, fat: 0, gorj: 0, embalo: 0, por: {}, verde: 0, roubos: 0, tombos: 0, passes: 0, esc: 0, tipo: {}, gol: 0, ouro: 0, casal: 0, gritou: 0 } }); this.recarrega();
   }
   recarrega() { this.gritos = this.j.gritos; for (const h in this.j.hab) this.usos[h] = this.j.hab[h]; }
   naBase() { return Math.abs(this.x - this.base.x) < .9 && Math.abs(this.z - this.base.z) < .9; }
@@ -31,13 +31,16 @@ class Rua {
     this.dia = dia; this.modo = op.modo || (jogs.length > 1 ? 'duelo' : 'solo'); this.v = jogs.map((j, i) => new Vendedor(i, j)); for (const v of this.v) v.turbo = dia.turbo; this.r = sorte(semente * 7919 + 13); this.t = 0; this.id = 1;
     this.carros = [[], [], []]; this.motos = []; this.chao = []; this.ev = []; this.extra = Math.max(...jogs.map(j => j.extra)); this.clientes = jogs.reduce((a, j) => a + j.clientes, 0);
     this.gente = []; this.turma = []; this.caixotes = []; this.voo = []; this.mar = { est: 'calmo', t: 9, k: 0 }; this.peri = { est: 'calmo', t: 7 + this.r() * 3, par: 0, z: -36, al: [] }; this.peN = this.r() < .5 ? 0 : 1; this.canc = [0, 1, 2].map(f => ({ k: 0, ab: false, t: 6 + f * 5 + this.r() * 3 })); this.turnoT = 0; this.golpe = null; this.gn = 0; this.gq = 6; if (op.golpe) { this.gt = op.golpe; this.gi = op.donoGolpe ?? 1; }
+    this.clima = dia.clima; this.ondaT = dia.ondaT; this.ens = op.ensaio; this.farol = 0; this.presa = dia.emperra ? 1 : -1; this.atos = dia.atos ? new Atos(this) : null; // o que acontece no meio da fase, só na campanha
     this.abertas = [0, 1, 2].filter(f => !(f === 0 && dia.feira) && !(f === 1 && dia.quebrado)); if (dia.feira) for (const [a, b] of BARRACAS) this.fixar(0, 'barraca', a, a - b); if (dia.quebrado) this.fixar(1, 'caminhao', -7.4, TAM.caminhao[0]);
-    this.farol = 0; this.fase = 'verde'; this.dur = 11; this.ft = 0; this.levaN = 0; this.liberada = -1; this.perdidos = 0; this.multas = 0; this.buzinaco = 0; this.fim = false;
+    this.fase = 'verde'; this.dur = 11; this.ft = 0; this.levaN = 0; this.liberada = -1; this.perdidos = 0; this.multas = 0; this.buzinaco = 0; this.fim = false;
     this.agenda = []; if (dia.pedagio) { this.filaP = [[], [], []]; this.reporP(); } else { this.prox = this.gerarLeva(0); this.figurantes(); }
   }
   get eu() { return this.v[0]; } get outra() { return this.v[1]; }
   get controla() { return !!this.dia.apagao; }
-  tempoVerm() { const d = this.dia; return d.maluco ? d.maluco[0] + this.r() * (d.maluco[1] - d.maluco[0]) + this.extra : d.verm + this.extra; }
+  /* o que a rua quer no sinal s; sem dizer qual, no de agora ou no que vem depois do verde */
+  quer(s = this.fase === 'vermelho' ? this.farol : this.farol + 1) { return this.atos ? this.atos.quer(s) : this.dia.quer; }
+  tempoVerm() { const d = this.dia, n = this.atos && this.atos.dura(this.farol); if (n) return n + this.extra; return d.maluco ? d.maluco[0] + this.r() * (d.maluco[1] - d.maluco[0]) + this.extra : d.verm + this.extra; }
   resta() { return this.fase === 'vermelho' ? Math.max(0, this.dur - this.ft) : 0; }
   rivais(v) { return this.modo === 'dupla' ? [] : this.v.filter(o => o !== v); }
   diz(t, o) { this.ev.push({ t, ...o }); }
@@ -49,41 +52,42 @@ class Rua {
 
   /* ---------- quem vem no próximo vermelho ---------- */
   gerarLeva(k) {
-    const { r, dia, abertas } = this, l = [], fundo = abertas.length < 2 ? 27 : abertas.length < 3 ? 24 : 20, bonde = dia.bonde && (k + (dia.n || 0)) % 2 === 0;
+    const { r, dia, atos } = this, abertas = atos ? atos.vias(k + 1) : this.abertas, l = [], fundo = abertas.length < 2 ? 27 : abertas.length < 3 ? 24 : 20, bonde = dia.bonde && (atos && atos.bonde() || (k + (dia.n || 0)) % 2 === 0);
     for (const f of abertas) { let q = 0; if (f === 1 && bonde) { l.push({ f, tipo: 'bonde', ped: [], q }); q += TAM.bonde[0] + 1.9; } while (q < fundo) { let tipo = sorteia(r, dia.carros); if ((tipo === 'onibus' || tipo === 'caminhao') && (q > 12 || f === 0 && tipo === 'onibus' && r() < .5)) tipo = 'hatch'; l.push({ f, tipo, ped: [], q }); q += TAM[tipo][0] + 1.9; } }
-    let n = dia.pedidos + this.clientes + Math.round((r() - .5) * 2) + (dia.infinito ? Math.min(8, k >> 1) : 0), guarda = 0; if (!Object.keys(dia.quer).length) n = 0;
-    while (n > 0 && guarda++ < 300) { const c = guarda < 5 && bonde ? l.find(c => c.tipo === 'bonde') : l[Math.floor(r() * l.length)], cab = CABE[c.tipo] || (guarda > 120 ? 2 : 1); if (c.ped.length >= cab) continue; c.ped.push(this.encomenda(c)); n--; }
-    if (dia.quebrado && k) { const c = this.carros[1][0]; if (c) c.ped = c.ped.filter(p => p.est === 'atende'), c.ped.length || (c.ped.push(Object.assign(this.encomenda({ tipo: 'caminhao', ped: [], q: 6 }), { id: this.id++, car: c })), c.ped[0].t = c.ped[0].max); }
+    let n = dia.pedidos + this.clientes + Math.round((r() - .5) * 2) + (dia.infinito ? Math.min(8, k >> 1) : 0), guarda = 0; if (!Object.keys(dia.quer).length) n = 0; if (atos) n -= atos.leva(k + 1, l);
+    while (n > 0 && guarda++ < 300) { const c = guarda < 5 && bonde ? l.find(c => c.tipo === 'bonde') : l[Math.floor(r() * l.length)], cab = CABE[c.tipo] || (guarda > 120 ? 2 : 1); if (c.ped.length >= cab) continue; c.ped.push(this.encomenda(c, this.quer(k + 1))); n--; }
+    if (atos) atos.marca(k + 1, l); if (dia.quebrado && k) { const c = this.carros[1][0]; if (c && c.fixo) c.ped = c.ped.filter(p => p.est === 'atende'), c.ped.length || (c.ped.push(Object.assign(this.encomenda({ tipo: 'caminhao', ped: [], q: 6 }), { id: this.id++, car: c })), c.ped[0].t = c.ped[0].max); }
     return l;
   }
   /* o que alguém deste carro vai querer, quanto paga e quando chama */
-  encomenda(c) {
-    const { r, dia } = this, ja = c.ped.length, junto = CABE[c.tipo]; let item = sorteia(r, dia.quer); if (c.tipo === 'van' && dia.quer.bala > 4 && r() < .6) item = 'bala';
+  encomenda(c, quer = this.quer()) {
+    const { r, dia } = this, ja = c.ped.length, junto = CABE[c.tipo]; let item = sorteia(r, quer); if (c.tipo === 'van' && quer.bala > 4 && r() < .6) item = 'bala';
     const base = ITENS[item].preco * (.95 + r() * .3) * (c.tipo === 'suv' ? 1.35 : 1);
     if (dia.ouro && c.tipo !== 'pe' && r() < dia.ouro) return { item, paga: Math.round(base * 3), ouro: 1, max: 9 + r() * 4, est: 'nasce', em: 1 + r() * 11, dz: junto ? DZ[c.tipo][ja] : JANELA[c.tipo] };
     return { item, paga: Math.max(2, Math.round(base)), max: (15 + r() * 8) * (1 + c.q * .011), est: 'nasce', em: ja && !junto ? 9 + r() * 6 : r() < .55 ? r() * 1.2 : 2 + r() * 10, dz: junto ? DZ[c.tipo][ja] : JANELA[c.tipo] };
   }
-  previa() { const c = {}; for (const x of this.dia.pedagio ? this.filaP.flatMap(l => l.slice(0, 5)) : this.prox) for (const p of x.ped) c[p.item] = (c[p.item] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1]); }
+  previa(s = this.levaN + 1) { const c = this.atos ? this.atos.vem(s) : {}; for (const x of this.dia.pedagio ? this.filaP.flatMap(l => l.slice(0, 5)) : this.prox) for (const p of x.ped) c[p.item] = (c[p.item] || 0) + (p.x || 1); return Object.entries(c).sort((a, b) => b[1] - a[1]); }
   vemAi() { return this.soltou && !this.dia.pedagio ? this.atual : this.previa(); }
   novo(f, tipo, ped, leva) {
     const [len, w] = TAM[tipo], fila = this.carros[f], u = fila[fila.length - 1]; const z = Math.min(-54, u ? u.z - u.len - 3 : -54);
     const c = { id: this.id++, f, x: FAIXAS[f], z, v: 10, len, w, tipo, ped, leva, semente: Math.floor(this.r() * 1e6), jan: 0, mao: 0, humor: 'normal', lat: .25 + this.r() * .35, quieto: 0 };
     for (const p of ped) { p.id = this.id++; p.t = p.max; p.car = c; } fila.push(c); return c;
   }
-  figurantes() { for (let i = 0; i < 6; i++) this.agenda.push({ t: this.t + .2 + this.r() * 3.4, fn: () => this.novo(this.abertas[Math.floor(this.r() * this.abertas.length)], sorteia(this.r, { hatch: 5, sedan: 4, taxi: 2, fusquinha: 1, picape: 1 }), [], this.liberada) }); }
-  soltarLeva() { const k = ++this.levaN; const l = this.prox; this.atual = this.previa(); this.prox = this.gerarLeva(k); this.chamarPes(); for (const f of [0, 1, 2]) l.filter(c => c.f === f).forEach((c, i) => this.agenda.push({ t: this.t + i * .85 + f * .18, fn: () => this.novo(f, c.tipo, c.ped, k) })); }
+  figurantes() { const v = this.atos ? this.atos.vias(this.farol + 1).filter(f => this.abertas.includes(f)) : this.abertas; for (let i = 0; i < 6; i++) this.agenda.push({ t: this.t + .2 + this.r() * 3.4, fn: () => this.novo(v[Math.floor(this.r() * v.length)], sorteia(this.r, { hatch: 5, sedan: 4, taxi: 2, fusquinha: 1, picape: 1 }), [], this.liberada) }); }
+  soltarLeva() { const k = ++this.levaN; const l = this.prox; this.atual = this.previa(k); this.prox = this.gerarLeva(k); this.chamarPes(); for (const f of [0, 1, 2]) l.filter(c => c.f === f).forEach((c, i) => this.agenda.push({ t: this.t + i * .85 + f * .18, fn: () => { const n = this.novo(f, c.tipo, c.ped, k); if (c.exc) n.exc = 1; } })); }
 
   /* pedágio: carro não para de chegar; cada faixa tem a sua fila e a sua cancela */
-  reporP() { const d = this.dia, por = 3 * 4.2 * TURNO / 21; for (const f of this.abertas) while (this.filaP[f].length < 7) { let tipo = sorteia(this.r, d.carros); const c = { f, tipo, ped: [], q: 4 + this.r() * 12 }; for (let i = 0; i < (CABE[tipo] || 1); i++) if (Object.keys(d.quer).length && this.r() < (d.pedidos + this.clientes) / por / (i ? 2.2 : 1)) { const p = this.encomenda({ ...c, ped: i ? Array(i) : [] }); p.em = i ? 4 + this.r() * 6 : this.r() * 3.5; c.ped.push(p); } this.filaP[f].push(c); } }
+  reporP() { const d = this.dia, por = 3 * 4.2 * TURNO / 21; for (const f of this.abertas) while (this.filaP[f].length < 7) { let tipo = sorteia(this.r, d.carros); const c = { f, tipo, ped: [], q: 4 + this.r() * 12 }; for (let i = 0; i < (CABE[tipo] || 1); i++) if (Object.keys(d.quer).length && this.r() < (d.pedidos + this.clientes) / por / (i ? 2.2 : 1)) { const p = this.encomenda({ ...c, ped: i ? Array(i) : [] }); p.em = i ? 4 + this.r() * 6 : this.r() * 3.5; c.ped.push(p); } if (this.atos) this.atos.fila(c); this.filaP[f].push(c); } }
   passoPedagio(dt) {
     for (const f of this.abertas) {
-      const k = this.canc[f], fila = this.carros[f], u = fila[fila.length - 1]; if (this.fase !== 'fim' && (!u || u.z - u.len > -47) && !(this.t < 1 + f * .7)) { const c = this.filaP[f].shift(); this.novo(f, c.tipo, c.ped, 0); this.reporP(); }
-      if (this.fase === 'vermelho' && (k.t -= dt) <= 0) { k.ab = !k.ab; const presa = this.dia.emperra && f === 1; k.t = k.ab ? presa ? 8 : 4.6 + this.r() * 1.4 : (15 + this.r() * 8) * (presa ? 2.3 : 1) * (this.dia.vapt || 1); this.diz('cancela', { f, ab: k.ab ? 1 : 0 }); }
+      const k = this.canc[f], fila = this.carros[f], u = fila[fila.length - 1]; if (this.fase !== 'fim' && (!u || u.z - u.len > -47) && !(this.t < 1 + f * .7)) { const c = this.filaP[f].shift(), n = this.novo(f, c.tipo, c.ped, 0); if (c.safra) n.safra = 1; this.reporP(); }
+      if (this.fase === 'vermelho' && (k.t -= dt) <= 0) { k.ab = !k.ab; const presa = f === this.presa; k.t = k.ab ? presa ? 8 : 4.6 + this.r() * 1.4 : (15 + this.r() * 8) * (presa ? 2.3 : 1) * (this.dia.vapt || 1) * (this.atos ? this.atos.calma() : 1); this.diz('cancela', { f, ab: k.ab ? 1 : 0 }); }
       if (this.fase === 'fim') k.ab = true; k.k += ((k.ab ? 1 : 0) - k.k) * Math.min(1, dt * 6);
     }
+    if (this.fase === 'vermelho' && this.atos && this.turnoT >= TURNO - 8 && this.avisei !== this.farol && this.resta() > 16) { this.avisei = this.farol; this.atos.verde(this.farol + 1); } // aqui não há verde: o aviso do que vem sai 8 segundos antes
     if (this.fase === 'vermelho' && (this.turnoT += dt) >= TURNO && this.resta() > 8) { this.turnoT = 0; this.turno(); }
   }
-  turno() { this.farol++; for (const v of this.v) v.recarrega(); this.gn = 0; this.gq = 5 + this.r() * 3; this.golT = this.dia.goleada ? 3 + this.r() * 2 : this.dia.gol && this.r() < .75 ? 6 + this.r() * 9 : 1e9; this.turmaT = this.dia.torcida ? 3 + this.r() * 6 : 1e9; this.turmaN = this.dia.torcida ? 1 + (this.r() < .3 + .1 * (this.dia.n || 0) ? 1 : 0) : 0; }
+  turno() { this.farol++; for (const v of this.v) v.recarrega(); this.gn = 0; this.gq = 5 + this.r() * 3; this.golT = this.dia.goleada ? 3 + this.r() * 2 : this.dia.gol && this.r() < .75 && !(this.atos && this.atos.jogo(this.farol)) ? 6 + this.r() * 9 : 1e9; this.turmaT = this.dia.torcida ? 3 + this.r() * 6 : 1e9; this.turmaN = this.dia.torcida ? 1 + (this.r() < .3 + .1 * (this.dia.n || 0) ? 1 : 0) : 0; if (this.atos) this.atos.sinal(this.farol); }
 
   /* ---------- farol ---------- */
   mudar(f, dur) { this.fase = f; this.dur = dur; this.ft = 0; this.diz('farol', { f }); }
@@ -102,7 +106,7 @@ class Rua {
   abrir(forcado) {
     if (this.fase !== 'vermelho' || this.dia.pedagio) return; const d = this.dia; this.liberada = this.levaN; this.soltou = false; const acabou = this.controla ? !d.infinito && this.t > d.tempo : this.farol >= d.farois;
     if (forcado) { this.multas++; for (const v of this.v) { const m = Math.round(v.tot.fat * .05); v.tot.fat -= m; this.diz('multa', { v: m, i: v.i }); } }
-    this.mudar(acabou ? 'fim' : 'verde', acabou ? 5.5 : this.controla ? 7 : d.maluco ? 6.4 : 9.5); if (!acabou) this.figurantes(); this.derrete = 2.2;
+    this.mudar(acabou ? 'fim' : 'verde', acabou ? 5.5 : this.controla ? 7 : d.maluco ? 6.4 : 9.5); if (!acabou) { this.figurantes(); if (this.atos) this.atos.verde(this.farol + 1); } this.derrete = 2.2;
   }
 
   /* ---------- trânsito ---------- */
@@ -136,10 +140,14 @@ class Rua {
   /* ---------- fregueses a pé: na feira ficam junto das barracas; na orla, no calçadão, e pagam mais ---------- */
   chamarPes() { const d = this.dia, n = (d.pes || 0) + (d.onda ? 2 : 0); for (let i = 0; i < n; i++) this.agenda.push({ t: this.t + 1 + (i + this.r()) * 34 / n, fn: () => this.novoPe() }); }
   novoPe() {
-    if (this.fase === 'fim' || !Object.keys(this.dia.quer).length) return; const { r } = this, feira = !!this.dia.feira, item = sorteia(r, this.dia.quer), m = Math.max(...this.v.map(v => v.j.pac)), max = (17 + r() * 8) * m; let g, k = 0;
+    if (this.fase === 'fim' || !Object.keys(this.dia.quer).length) return; const { r } = this, feira = !!this.dia.feira, item = sorteia(r, this.quer()), m = Math.max(...this.v.map(v => v.j.pac)), max = (17 + r() * 8) * m; let g, k = 0;
     do { const b = BARRACAS[Math.floor(r() * 4.4)], u = r(), c = !feira ? 0 : u < .4 ? 0 : u < .68 ? 1 : 3; g = feira ? { c, x: [-5.02, -2.2, 0, 6.35][c], z: c === 3 ? -2.5 - r() * 20 : b[0] - .9 - r() * 2.2, vao: VAO_FEIRA.reduce((a, z) => Math.abs(z - b[1]) < Math.abs(a - b[1]) ? z : a) } : this.peN % 2 ? { c: 0, x: -6.45, z: -3 - r() * 19 } : { c: 3, x: 6.45, z: -3 - r() * 19 }; } while (++k < 12 && this.gente.some(o => Math.hypot(o.x - g.x, o.fz - g.z) < 1.7));
-    this.peN++; const e = { id: this.id++, pe: 1, tipo: 'pe', c: g.c, fx: g.x, fz: g.z, x: g.c === 3 ? 9.4 : -9.4, z: feira && g.c < 3 ? g.vao : g.z, v: 0, len: .5, w: .5, dir: 1.57, semente: Math.floor(r() * 1e6), humor: 'normal', est: 'chega', ped: [], jan: 0, mao: 0 }; e.rota = feira && g.c < 3 ? [{ x: g.c ? -2.2 : -5.3, z: g.vao }, { x: g.x, z: g.z }] : [{ x: g.x, z: g.z }]; e.volta = [...e.rota.slice(0, -1).reverse(), { x: g.c === 3 ? 9.6 : -9.6, z: e.z }];
-    e.ped.push({ id: this.id++, item, paga: Math.max(2, Math.round(ITENS[item].preco * (.95 + r() * .3) * (feira ? 1.1 : 1.5))), max, t: max, est: 'nasce', dz: 0, car: e }); this.gente.push(e);
+    this.peN++; const e = this.poePe({ ...g, item, mult: feira ? 1.1 : 1.5, max, de: { x: g.c === 3 ? 9.4 : -9.4, z: feira && g.c < 3 ? g.vao : g.z }, rota: feira && g.c < 3 ? [{ x: g.c ? -2.2 : -5.3, z: g.vao }, { x: g.x, z: g.z }] : [{ x: g.x, z: g.z }] }); if (this.atos) this.atos.pe(e);
+  }
+  /* alguém a pé: nasce em `de`, segue a rota até (x, z), pede e vai embora pela volta */
+  poePe({ c, x, z, item, mult, max, de, rota, volta, zig = 0 }) { // zig: gente em fila põe um balão para cada lado, para um não tapar o outro
+    const { r } = this, e = { id: this.id++, pe: 1, tipo: 'pe', zig, c, fx: x, fz: z, x: de.x, z: de.z, v: 0, len: .5, w: .5, dir: 1.57, semente: Math.floor(r() * 1e6), humor: 'normal', est: 'chega', ped: [], jan: 0, mao: 0, rota, volta: volta || [...rota.slice(0, -1).reverse(), { x: c === 3 ? 9.6 : -9.6, z: de.z }] };
+    e.ped.push({ id: this.id++, item, paga: Math.max(2, Math.round(ITENS[item].preco * (.95 + r() * .3) * mult)), max, t: max, est: 'nasce', dz: 0, car: e }); this.gente.push(e); return e;
   }
   passoGente(dt) {
     const calma = this.v.some(v => v.simp > 0); for (const e of this.gente) { const p = e.ped[0]; e.v = 0;
@@ -154,14 +162,14 @@ class Rua {
     const d = this.dia, m = this.mar;
     if (d.rapa) this.passoRapa(dt); else if (d.tomate) this.passoTomate(dt);
     if (d.onda) { // orla: avisa, cobre o corredor da praia e volta; no mesmo instante o pelotão de bicicletas cobre o corredor da outra calçada. Quem está encostado num carro se segura
-      m.t -= dt; if (m.est === 'calmo') { m.k = 0; if (m.t <= 0 && this.fase !== 'fim') { m.est = 'vem'; m.t = 1.6; this.diz('onda'); } } else if (m.est === 'vem') { m.k = Math.min(1, m.k + dt / 1.6); if (m.t <= 0) { m.est = 'cheia'; m.t = .9; } } else if (m.est === 'cheia') { m.k = 1; if (m.t <= 0) { m.est = 'volta'; m.t = 1.5; } } else { m.k = Math.max(0, m.k - dt / 1.5); if (m.t <= 0) { m.est = 'calmo'; m.t = (d.ondaT || 17) * (.8 + this.r() * .4); } }
-      if (m.k > .97) for (const v of this.v) if (Math.abs(v.x) > 5.12 && v.z < -.7 && v.z > -31 && v.imune <= 0 && !v.caido) { if (this.protege(v)) continue; this.tontear(v, 1.4, true, 'escorrega'); this.diz(v.x < 0 ? 'molhou' : 'pedalou', { i: v.i, x: v.x, z: v.z }); }
+      const sobe = m.mansa ? 3 : 1.6; m.t -= dt; if (m.est === 'calmo') { m.k = 0; if (this.atos && this.atos.segura()) m.t = Math.max(m.t, 1.5); if (m.mansa) m.t = this.fase === 'vermelho' && this.ft > 6 ? 0 : 1; if (m.t <= 0 && this.fase !== 'fim') { m.est = 'vem'; m.t = sobe; this.diz('onda', { mansa: m.mansa }); } } else if (m.est === 'vem') { m.k = Math.min(1, m.k + dt / sobe); if (m.t <= 0) { m.est = 'cheia'; m.t = .9; } } else if (m.est === 'cheia') { m.k = 1; if (m.t <= 0) { m.est = 'volta'; m.t = 1.5; } } else { m.k = Math.max(0, m.k - dt / 1.5); if (m.t <= 0) { m.est = 'calmo'; m.mansa = 0; m.t = (this.ondaT || 17) * (.8 + this.r() * .4); } }
+      if (m.k > .97) for (const v of this.v) if ((m.mansa ? -v.x : Math.abs(v.x)) > 5.12 && v.z < -.7 && v.z > -31 && v.imune <= 0 && !v.caido) { if (this.protege(v)) continue; this.tontear(v, 1.4, true, 'escorrega'); this.diz(v.x < 0 ? 'molhou' : 'pedalou', { i: v.i, x: v.x, z: v.z }); }
     }
     if (this.fase === 'vermelho') {
       if (this.golT !== undefined && this.golT < 1e8 && (this.golT -= dt) <= 0) { this.golT = this.dia.goleada ? 6.5 + this.r() * 2 : 1e9; this.gol(); }
       if (this.turmaN > 0 && (this.turmaT -= dt) <= 0 && (d.pedagio || this.dur - this.ft > 7)) { this.turmaN--; this.turmaT = 8 + this.r() * 5; const vem = this.r() < .4; this.turma.push({ id: this.id++, c: 1 + Math.floor(this.r() * 2), lado: this.r() < .5 ? 1 : -1, vem, s: 0, n: 5 + Math.floor(this.r() * 3), semente: Math.floor(this.r() * 1e6) }); this.diz('torcida', { g: this.turma[this.turma.length - 1] }); }
     }
-    for (const g of this.turma) { g.s += dt * (this.fase === 'vermelho' ? 3.3 : 6.5); for (const v of this.v) { if (v.livreT > 0 || v.caido || v.imune > 0) continue; for (let i = 0; i < g.n; i++) { const q = this.torcedor(g, i); if (!q || Math.hypot((q.x - v.x) * (q.dz ? 2.1 : 1), (q.z - v.z) * (q.dx ? 1.5 : 1)) > .78 || v.naBase()) continue; v.livreT = 2.2; if (this.protege(v)) break; this.largar(v); v.est = 'empurra'; v.t = .7 * v.j.folego; v.emp = { x: q.dx * 4.2, z: q.dz * 4.2 }; v.seq = 0; this.diz('empurrou', { i: v.i, x: v.x, z: v.z }); break; } } }
+    for (const g of this.turma) { g.s += dt * (this.fase !== 'vermelho' ? g.manso ? 3.6 : 6.5 : g.vel ?? (g.bloco ? 2.9 : 3.3)); if (!g.manso) for (const v of this.v) { if (v.livreT > 0 || v.caido || v.imune > 0) continue; for (let i = 0; i < g.n; i++) { const q = this.torcedor(g, i); if (!q || Math.hypot((q.x - v.x) * (q.dz ? 2.1 : 1), (q.z - v.z) * (q.dx ? 1.5 : 1)) > .78 || v.naBase()) continue; v.livreT = 2.2; if (this.protege(v)) break; this.largar(v); v.est = 'empurra'; v.t = .7 * v.j.folego; v.emp = { x: q.dx * 4.2, z: q.dz * 4.2 }; v.seq = 0; this.diz('empurrou', { i: v.i, x: v.x, z: v.z }); break; } } }
     if (this.turma.length) this.turma = this.turma.filter(g => g.s - g.n * .8 < 48);
     for (const c of this.chao) { if (c.tipo === 'solto') { c.vz = Math.min(4.4, c.vz + 2.4 * dt); c.z += c.vz * dt; c.idade += dt; if (c.z > 4.6) c.usada = true; for (const v of this.v) if (!c.usada && !v.caido && (v.i !== c.de || c.idade > .9) && Math.hypot(v.x - c.x, v.z - c.z) < .85 && v.j.mao.length < v.j.cap) { c.usada = true; v.j.mao.push(c.item); this.diz('apanhou', { item: c.item, i: v.i, x: v.x, z: v.z, de: c.de }); } } else if (d.ladeira && c.tipo === 'banana') c.z += .5 * dt; }
     for (const k of this.caixotes) k.t -= dt; if (this.caixotes.length) { const n = this.caixotes.length; this.caixotes = this.caixotes.filter(k => k.t > 0 && this.fase === 'vermelho'); if (this.caixotes.length !== n) this.diz('caixoteFoi'); }
@@ -169,24 +177,26 @@ class Rua {
   }
   /* centro: dois fiscais descem juntos, um em cada metade da rua (corredores 0 e 3, ou 1 e 2). Pegam só quem está correndo: parado ou encostado num carro, parece freguês */
   passoRapa(dt) {
-    const m = this.peri, solto = this.fase === 'vermelho'; if (m.est === 'calmo') { if (!solto) return; m.t -= dt; if (m.t <= 0 && (this.controla || this.dur - this.ft > 7.5)) { m.est = 'aviso'; m.t = 1.5; m.z = -34; m.par = (m.n = (m.n || 0) + 1) % 2; this.diz('rapa', { f: m.par }); } return; }
+    const m = this.peri, solto = this.fase === 'vermelho'; if (m.est === 'calmo') { if (!solto || this.atos && this.atos.segura()) return; m.t -= dt; if (m.t <= 0 && (this.controla || this.dur - this.ft > 7.5)) { m.est = 'aviso'; m.t = 1.5; m.z = -34; m.par = (m.n = (m.n || 0) + 1) % 2; this.diz('rapa', { f: m.par }); } return; }
     if (m.est === 'aviso') { m.t -= dt; m.z = -34 + (1.5 - m.t) * 2; if (m.t > 0) return; m.est = 'vai'; }
     m.z += dt * (solto ? 6.4 : 12); if (m.z > TRAV + 4) { m.est = 'calmo'; m.t = 8 + this.r() * 4; return; }
     if (solto && m.z < TRAV - .5) for (const v of this.v) if (v.est === 'anda' && v.imune <= 0 && [m.par, 3 - m.par].some(c => Math.abs(v.x - CORR[c]) < .75) && Math.abs(v.z - m.z) < .95) { if (this.protege(v)) continue; this.tontear(v, 1.4, true); this.diz('rapou', { i: v.i, x: v.x, z: v.z }); }
   }
   /* feira: guerra de tomate. Marca círculos no chão, sempre em par (um de cada lado da rua, na mesma altura), e 1,5 segundo depois o tomate cai */
   passoTomate(dt) {
-    const m = this.peri; if (m.est === 'calmo') { if (this.fase !== 'vermelho') return; m.t -= dt; if (m.t <= 0 && (this.controla || this.dur - this.ft > 4)) { m.est = 'aviso'; m.t = 1.5; m.al = []; const zs = this.v.map(v => v.z < -1.5 ? [Math.abs(v.x) > 3.6 ? 5.4 : 1.8, v.z] : null); while (zs.length < 3) zs.push(null); for (const q of zs) { const [x, z] = q || [this.r() < .5 ? 5.4 : 1.8, -2.5 - this.r() * 19]; if (!m.al.some(a => a[0] === x && Math.abs(a[1] - z) < 1.8)) m.al.push([x, z], [-x, z]); } this.diz('tomate'); } return; }
+    const m = this.peri; if (m.est === 'calmo') { if (this.fase !== 'vermelho' || this.atos && this.atos.segura()) return; m.t -= dt; if (m.t <= 0 && (this.controla || this.dur - this.ft > 4)) { m.est = 'aviso'; m.dur = m.t = m.mansa ? 2.6 : 1.5; m.mansa = 0; m.al = []; const zs = this.v.map(v => v.z < -1.5 ? [Math.abs(v.x) > 3.6 ? 5.4 : 1.8, v.z] : null); while (zs.length < 3) zs.push(null); for (const q of zs) { const [x, z] = q || [this.r() < .5 ? 5.4 : 1.8, -2.5 - this.r() * 19]; if (!m.al.some(a => a[0] === x && Math.abs(a[1] - z) < 1.8)) m.al.push([x, z], [-x, z]); } this.diz('tomate'); } return; }
     if ((m.t -= dt) > 0) return; m.est = 'calmo'; m.t = 6 + this.r() * 4; this.diz('tomatada');
     for (const v of this.v) if (m.al.some(a => Math.hypot(v.x - a[0], v.z - a[1]) < TOMATE) && v.imune <= 0 && !v.caido) { if (this.protege(v)) continue; this.tontear(v, 1.3, true); this.diz('tomatou', { i: v.i, x: v.x, z: v.z }); }
   }
-  /* onde está cada torcedor do grupo: vem da calçada, passa na faixa de pedestre e segue pelo corredor (ou o contrário) */
-  torcedor(g, i) { const L = 48; let s = g.s - i * .8; if (s < 0 || s > L) return null; const x0 = g.lado * 9.6, x1 = CORR[g.c], a = Math.abs(x1 - x0), z = i % 2 * .24 - .12, k = g.vem ? L - 1 - s : s, sg = g.vem ? -1 : 1; return k < a ? { x: x0 + Math.sign(x1 - x0) * k, z: TRAV + .1 + z, dx: Math.sign(x1 - x0) * sg, dz: 0 } : { x: x1 + z, z: TRAV - (k - a), dx: 0, dz: -sg }; }
-  gol() { let n = 0; for (const l of this.carros) for (const c of l) if (!c.fixo && c.v < .3 && c.z > -30 && c.z < 1 && n < 8 && !c.ped.some(p => p.est === 'espera' || p.est === 'atende')) { const item = sorteia(this.r, this.dia.quer), t = 11 + this.r() * 5; const p = { id: this.id++, item, paga: Math.round(ITENS[item].preco * (1 + this.r() * .3)), max: t, t, gol: 1, est: 'espera', dz: CABE[c.tipo] ? DZ[c.tipo][0] : JANELA[c.tipo], car: c }; c.ped.push(p); this.diz('pedido', { p }); n++; } this.diz('gol', { n }); }
+  /* onde está cada torcedor do grupo: vem da calçada, passa na faixa de pedestre e segue pelo corredor (ou o contrário). O bloco vem reto pelo corredor, do fundo até passar da faixa */
+  torcedor(g, i) { if (g.bloco) { const z = -34 + g.s - i * .85; return z < -33 || z > 10 ? null : { x: CORR[g.c], z, dx: 0, dz: 1 }; } const L = 48; let s = g.s - i * .8; if (s < 0 || s > L) return null; const x0 = g.lado * 9.6, x1 = CORR[g.c], a = Math.abs(x1 - x0), z = i % 2 * .24 - .12, k = g.vem ? L - 1 - s : s, sg = g.vem ? -1 : 1; return k < a ? { x: x0 + Math.sign(x1 - x0) * k, z: TRAV + .1 + z, dx: Math.sign(x1 - x0) * sg, dz: 0 } : { x: x1 + z, z: TRAV - (k - a), dx: 0, dz: -sg }; }
+  gol() { const a = this.atos, quem = !a ? undefined : this.dia.evento === 'show' ? 'refrao' : 'casa'; if (quem === 'casa') a.placar[0]++; this.diz('gol', { n: this.todosPedem(null, 1), quem }); }
+  /* até oito carros parados pedem ao mesmo tempo, sorteados nas três faixas: qualquer coisa do dia ou, com item, o que ele disser */
+  todosPedem(qual, gol, max = 8) { let n = 0; const L = this.carros.flat().filter(c => !c.fixo && c.v < .3 && c.z > -30 && c.z < 1 && !c.ped.some(p => p.est === 'espera' || p.est === 'atende')); for (let i = L.length - 1; i > 0; i--) { const j = Math.floor(this.r() * (i + 1)); [L[i], L[j]] = [L[j], L[i]]; } for (const c of L.slice(0, max)) { const item = typeof qual === 'string' ? qual : sorteia(this.r, qual || this.quer()), t = 11 + this.r() * 5; const p = { id: this.id++, item, paga: Math.round(ITENS[item].preco * (1 + this.r() * .3)), max: t, t, gol, est: 'espera', dz: CABE[c.tipo] ? DZ[c.tipo][0] : JANELA[c.tipo], car: c }; c.ped.push(p); this.diz('pedido', { p }); n++; } return n; }
 
-  desiste(p, saiu) { p.est = 'foi'; p.car.humor = 'bravo'; this.perdidos++; this.diz('desistiu', { p, saiu }); }
+  desiste(p, saiu) { p.est = 'foi'; if (p.par) p.par.par = null; p.car.humor = 'bravo'; this.perdidos++; this.diz('desistiu', { p, saiu }); }
   novaMoto() {
-    const c = 1 + Math.floor(this.r() * 2), quer = this.r() < .45, item = quer ? sorteia(this.r, this.dia.quer) : null;
+    const c = 1 + Math.floor(this.r() * 2), quer = this.r() < .45, item = quer ? sorteia(this.r, this.quer()) : null;
     const m = { id: this.id++, moto: 1, tipo: 'moto', x: CORR[c] - .28, c, z: -46, v: 8, len: 2.1, w: .75, freia: 0, semente: Math.floor(this.r() * 1e6), humor: 'normal', ped: [], jan: 0, mao: 0 };
     if (item) m.ped.push({ id: this.id++, item, paga: Math.round(ITENS[item].preco * 1.4), max: 15, t: 15, est: 'espera', dz: 1, car: m });
     this.motos.push(m); this.diz('moto', { m });
@@ -228,7 +238,7 @@ class Rua {
     const acha = (c, z) => N.find(n => n.c === c && Math.abs(n.z - z) < .011); const s = acha(c0, vz), g = acha(c1, z1); s.d = 0;
     for (;;) { let u = null; for (const n of N) if (!n.ok && n.d < 1e8 && (!u || n.d < u.d)) u = n; if (!u || u === g) break; u.ok = true;
       const liga = (n, p) => { if (!n.ok && u.d + p < n.d) { n.d = u.d + p; n.ant = u; } };
-      for (const n of N) { if (n.c === u.c) liga(n, Math.abs(n.z - u.z) / this.rampa(Math.sign(n.z - u.z))); else if (Math.abs(n.c - u.c) === 1 && Math.abs(n.z - u.z) < .011) { const a1 = Math.min(n.c, u.c); if (a1 === -1 || a1 === 3) liga(n, Math.abs(X(n.c) - X(u.c))); else if (vs[a1].some(z => Math.abs(z - u.z) < .011)) liga(n, 3.6); } } }
+      for (const n of N) { if (n.c === u.c) liga(n, Math.abs(n.z - u.z) / this.rampa(Math.sign(n.z - u.z))); else if (Math.abs(n.c - u.c) === 1 && Math.abs(n.z - u.z) < .011) { const a1 = Math.min(n.c, u.c); if (a1 === -1 || a1 === 3) liga(n, Math.abs(X(n.c) - X(u.c))); else if (vs[a1].some(z => Math.abs(z - u.z) < .011)) liga(n, a1 === 1 && this.atos && this.atos.naAgua(0, u.z) ? 5.4 : 3.6); } } }
     const rota = []; if (g.d > 1e8) return null; for (let n = g; n; n = n.ant) rota.unshift({ x: X(n.c), z: n.z, c: n.c });
     if (Math.abs(rota[0].x - vx) < .02) rota.shift(); if (alvo) rota.push({ x: alvo.x, z: alvo.z, c: c1 }); rota.custo = g.d; return rota;
   }
@@ -262,16 +272,17 @@ class Rua {
     if (a.car) { const p = a.p; if (this.dia.pedagio && p.est === 'espera' && a.car.v > .5 && a.car.z < .4) { v.rota = []; v.est = 'parado'; return; } if (p.est !== 'espera' || p.preso !== undefined && p.preso !== v.i || (a.car.v > .9 && !a.car.moto && !a.car.pe)) { if (p.est !== 'feito' || p.por !== v.i) this.diz('perdeu', { p, i: v.i }); v.acao = null; v.est = 'parado'; return; } }
     if (!v.rota.length) { const r = this.planejar(v, a); if (!r) { v.espera += dt; if (v.espera > 1.5) v.acao = null; return; } v.rota = r; v.refaz = 1.2; if (!r.length) { this.chegou(v); return; } }
     if (a.car && a.car.moto) { const al = this.alvoDe(a, v); if (Math.abs(v.x - al.x) < 1.2) v.rota = [{ x: al.x, z: al.z }]; else if ((v.refaz -= dt) < 0) { v.rota = []; return; } }
-    const p = v.rota[0], dx = p.x - v.x, dz = p.z - v.z, d = Math.hypot(dx, dz), ch = this.molhado() && !v.j.capa, an = v.vel * (ch ? .93 : 1) * this.rampa(dz / (d || 1)) * dt;
+    const p = v.rota[0], dx = p.x - v.x, dz = p.z - v.z, d = Math.hypot(dx, dz), ch = this.molhado() && !v.j.capa, an = v.vel * (ch ? .93 : 1) * this.piso(v) * this.rampa(dz / (d || 1)) * dt;
     if (Math.abs(dx) > .5 && !this.livre(v, p)) { v.est = 'espera'; v.espera += dt; if (v.espera > .7) { v.espera = 0; v.rota = []; } return; }
     v.est = 'anda'; v.dir = Math.atan2(dx, dz); v.anda = 1;
     if (d <= an + .02) { v.x = p.x; v.z = p.z; v.rota.shift(); if (!v.rota.length) this.chegou(v); } else { v.x += dx / d * an; v.z += dz / d * an; }
   }
-  molhado() { return this.dia.clima === 'chuva' || this.dia.clima === 'temporal'; }
+  piso(v) { if (this.atos && this.atos.noCortejo(v.x, v.z)) return .55; if (!this.atos || !this.atos.naAgua(v.x, v.z)) { v.pisa = 0; return 1; } if (!v.pisa) { v.pisa = 1; this.diz('pisou', { i: v.i, x: v.x, z: v.z }); } return .58; }
+  molhado() { return this.clima === 'chuva' || this.clima === 'temporal'; }
   /* controle manual: anda livre, encosta nos carros e desliza até o vão */
   ocupado(x, z) { if (x > 8.9 || x < -8.9 || z > 3.7 || z < -34) return true; for (let f = 0; f < 3; f++) for (const c of this.carros[f]) if (Math.abs(x - c.x) < c.w / 2 + .3 && z < c.z + .3 && z > c.z - c.len - .3) return c; for (const k of this.caixotes) if (Math.abs(x - FAIXAS[k.f]) < 1.45 && Math.abs(z - k.z) < .8) return { x: FAIXAS[k.f], z: k.z }; return false; }
   passoLivre(v, dt, forca) {
-    const k = Math.min(1, forca), an = v.vel * (this.molhado() && !v.j.capa ? .93 : 1) * k * dt, ux = v.stick.x / forca, uz = v.stick.z / forca; let mx = ux * an, mz = uz * an * this.rampa(uz); const preso = this.ocupado(v.x, v.z);
+    const k = Math.min(1, forca), an = v.vel * (this.molhado() && !v.j.capa ? .93 : 1) * this.piso(v) * k * dt, ux = v.stick.x / forca, uz = v.stick.z / forca; let mx = ux * an, mz = uz * an * this.rampa(uz); const preso = this.ocupado(v.x, v.z);
     if (preso && preso.z !== undefined) { const lado = v.x >= preso.x ? 1 : -1; v.x += lado * 6 * dt; } // carro chegou perto: ele sai para o corredor
     if (Math.abs(ux) > .35 && this.ocupado(v.x + Math.sign(ux) * (an + .05), v.z)) { // quer cruzar: escorrega até o vão mais próximo
       mx = 0; const f = FAIXAS.findIndex(x => Math.sign(ux) * (x - v.x) > 0 && Math.abs(x - v.x) < 2.6); if (f >= 0) { let b = null; for (const z of this.vaos(f)) if (b === null || Math.abs(z - v.z) < Math.abs(b - v.z)) b = z; if (b !== null && Math.abs(b - v.z) < 4.2 && Math.abs(uz) < .75) mz = lim(b - v.z, -an, an); }
@@ -283,7 +294,7 @@ class Rua {
   vendePerto(v, dt) { const a = this.alcance(v); if (!a) { v.perto = 0; return; } if ((v.perto += dt) < .08) return; v.acao = a; this.atender(v, a); }
   atender(v, a) {
     const c = a.car, p = a.p; p.est = 'atende'; p.por = v.i; v.est = 'atende'; v.dir = c.pe ? Math.atan2(c.x - v.x, c.z - v.z) : c.x < v.x ? -Math.PI / 2 : Math.PI / 2; const ch = this.molhado() && !v.j.capa;
-    v.t = v.max = v.arr ? .2 : v.leve > 0 ? .06 : v.j.serve + (c.tipo === 'suv' ? .75 : 0) + (ch && !c.moto ? .3 : 0); if (v.leve > 0) v.leve--; if (c.moto) c.freia = v.t + .3; this.diz('atende', { p, i: v.i, suv: c.tipo === 'suv' });
+    v.t = v.max = v.arr ? .2 : v.leve > 0 ? .06 : v.j.serve + (c.tipo === 'suv' ? .75 : 0) + (ch && !c.moto ? .3 : 0); if (p.x > 1 && v.leve <= 0) v.t = v.max += .25 * (Math.min(p.x, v.j.mao.filter(i => i === p.item).length) - 1); if (v.leve > 0) v.leve--; if (c.moto) c.freia = v.t + .3; this.diz('atende', { p, i: v.i, suv: c.tipo === 'suv' });
   }
   chegou(v) {
     const a = v.acao; v.est = 'parado';
@@ -293,20 +304,22 @@ class Rua {
     } else if (a.ponto) { v.acao = null; v.mexeu = 0; } else { v.x = v.base.x; v.z = v.base.z; v.acao = null; if (a.item) { this.pegarAgora(v, a.item, a.n || 1); v.est = 'pega'; v.t = .22; } }
   }
   vender(v, p, c) {
-    p.est = 'feito'; c.humor = 'feliz'; const T = v.tot, j = v.j, k = j.mao.indexOf(p.item); if (k >= 0) j.mao.splice(k, 1);
+    const T = v.tot, j = v.j, n = Math.max(1, Math.min(p.x || 1, j.mao.filter(i => i === p.item).length)), resta = (p.x || 1) - n; for (let i = 0; i < n; i++) { const k = j.mao.indexOf(p.item); if (k >= 0) j.mao.splice(k, 1); } // quem quer três leva o que tiver na caixa e espera o resto
+    if (resta) { p.x = resta; p.est = 'espera'; p.t = Math.min(p.max, p.t + 5); } else { p.est = 'feito'; c.humor = 'feliz'; } if (p.muda) delete p.muda;
     v.seq = v.seqT > 0 ? v.seq + 1 : 1; v.seqT = 6.5; T.embalo = Math.max(T.embalo, v.seq);
-    let valor = p.paga * j.mult * (1 + .06 * j.embalo * Math.min(7, v.seq - 1)); const rapido = p.t / p.max > .45, verde = this.fase === 'verde' || this.fase === 'fim';
-    if (v.conta > 0) { v.conta--; valor *= { bira: 1.25, julia: 1.15 }[v.quem] || 1.2; } v.esp = Math.min(1, v.esp + ESP.venda); let gor = rapido ? valor * j.gorjeta : 0; if (verde) { valor *= j.noVerde; T.verde++; } valor = Math.max(1, Math.round(valor)); gor = Math.round(gor); T.gorj += gor; T.fat += valor + gor; T.vendas++; T.por[p.item] = (T.por[p.item] || 0) + 1; T.tipo[c.tipo] = (T.tipo[c.tipo] || 0) + 1; if (p.gol) T.gol++; if (p.ouro) T.ouro++;
+    let valor = p.paga * n * j.mult * (1 + .06 * j.embalo * Math.min(7, v.seq - 1)); const rapido = p.t / p.max > .45, verde = this.fase === 'verde' || this.fase === 'fim';
+    if (v.conta > 0) { v.conta--; valor *= { bira: 1.25, julia: 1.15 }[v.quem] || 1.2; } v.esp = Math.min(1, v.esp + ESP.venda); let gor = rapido ? valor * j.gorjeta : 0; if (verde) { valor *= j.noVerde; T.verde++; } valor = Math.max(1, Math.round(valor)); gor = Math.round(gor); T.gorj += gor; T.fat += valor + gor; T.vendas += n; T.por[p.item] = (T.por[p.item] || 0) + n; if (!resta) T.tipo[c.tipo] = (T.tipo[c.tipo] || 0) + 1; if (p.gol) T.gol++; if (p.ouro) T.ouro++;
     { const g = this.golpe; if (g && g.tipo === 'prosa') { if (v.i !== g.i && !g.al.includes(p) && ++g.n >= 2) this.fimGolpe(true); } }
-    this.diz('venda', { p, v: valor + gor, seq: v.seq, rapido: gor > 0, verde, x: v.x, z: v.z, i: v.i });
+    if (this.atos) this.atos.vendeu(v, p, n, c);
+    this.diz('venda', { p, n, resta, v: valor + gor, seq: v.seq, rapido: gor > 0, verde, x: v.x, z: v.z, i: v.i });
     if (j.joca && !j.mao.includes(p.item) && (j.estoque[p.item] || 0) > 0) { const n = Math.min(2, j.estoque[p.item], j.cap - j.mao.length); for (let i = 0; i < n; i++) { j.estoque[p.item]--; j.mao.push(p.item); } if (n) this.diz('joca', { item: p.item, n, i: v.i }); }
   }
 
   /* ---------- comandos (os mesmos para você, para o rival e para quem joga online) ---------- */
-  reservado(v, item) { let n = 0; for (const a of [v.acao, ...v.fila]) if (a) { if (a.p && a.p.item === item) n++; if (a.item === item) n -= a.n || 1; } return n; }
+  reservado(v, item) { let n = 0; for (const a of [v.acao, ...v.fila]) if (a) { if (a.p && a.p.item === item) n += a.p.x || 1; if (a.item === item) n -= a.n || 1; } return n; }
   tocar(v, p) {
-    const j = v.j; if (!p) return 'nao'; if (this.cancelar(v, p)) return 'tirou'; if (p.est !== 'espera') return 'nao'; if (p.preso !== undefined && p.preso !== v.i) { this.diz('preso', { i: v.i, p }); return 'nao'; } if (v.fila.filter(a => a.p).length >= 6) return 'cheio'; v.mexeu = 9;
-    if (j.mao.filter(i => i === p.item).length - this.reservado(v, p.item) <= 0) { if ((j.estoque[p.item] || 0) <= 0) { this.diz('sem', { item: p.item, i: v.i }); return 'sem'; } v.fila.push({ base: 1, item: p.item, n: Math.min(2, j.estoque[p.item]), para: p }); }
+    const j = v.j; if (!p) return 'nao'; if (this.atos && this.atos.escondido(v, p)) return this.atos.espiar(v, p); if (this.cancelar(v, p)) return 'tirou'; if (p.est !== 'espera') return 'nao'; if (p.preso !== undefined && p.preso !== v.i) { this.diz('preso', { i: v.i, p }); return 'nao'; } if (v.fila.filter(a => a.p).length >= 6) return 'cheio'; v.mexeu = 9;
+    if (j.mao.filter(i => i === p.item).length - this.reservado(v, p.item) <= 0) { if ((j.estoque[p.item] || 0) <= 0) { this.diz('sem', { item: p.item, i: v.i }); return 'sem'; } v.fila.push({ base: 1, item: p.item, n: Math.min(Math.max(2, p.x || 0), j.estoque[p.item]), para: p }); }
     v.fila.push({ car: p.car, p }); if (v.acao && (v.acao.ponto || v.acao.base && !v.acao.item)) { v.acao = null; v.rota = []; v.est = 'parado'; } return 'ok';
   }
   /* cancela um pedido marcado (ou todos), inclusive o que já está sendo atendido */
@@ -327,7 +340,7 @@ class Rua {
     const pv = this.fase === 'vermelho' ? this.contaAgora() : this.vemAi(), j = v.j, l = pv.filter(([k]) => (j.estoque[k] || 0) + j.mao.filter(x => x === k).length > 0).map(([k, n]) => ({ k, n, peso: Math.sqrt(ITENS[k].preco) })), alvo = {}; let falta = j.cap;
     while (falta > 0) { let b = null, s = 0; for (const q of l) { const tem = alvo[q.k] || 0, max = Math.min(q.n + 1, (j.estoque[q.k] || 0) + j.mao.filter(x => x === q.k).length); if (tem >= max) continue; const g = q.peso * q.n / (tem + 1); if (g > s) { s = g; b = q; } } if (!b) break; alvo[b.k] = (alvo[b.k] || 0) + 1; falta--; } return alvo;
   }
-  contaAgora() { const c = {}; for (const p of this.todosPedidos()) if (p.est === 'espera') c[p.item] = (c[p.item] || 0) + 1; for (const f of this.carros) for (const x of f) for (const p of x.ped) if (p.est === 'nasce') c[p.item] = (c[p.item] || 0) + .7; return Object.entries(c).sort((a, b) => b[1] - a[1]); }
+  contaAgora() { const c = {}; for (const p of this.todosPedidos()) if (p.est === 'espera') c[p.item] = (c[p.item] || 0) + (p.x || 1); for (const f of this.carros) for (const x of f) for (const p of x.ped) if (p.est === 'nasce') c[p.item] = (c[p.item] || 0) + .7 * (p.x || 1); if (this.atos) { const f = this.atos.falta(); for (const k in f) c[k] = (c[k] || 0) + f[k] * .7; } return Object.entries(c).sort((a, b) => b[1] - a[1]); }
   encher(v) { if (!v.naBase() || v.est === 'pega') return false; const a = this.sugestao(v), m = v.j.mao, q = k => m.filter(x => x === k).length; for (const k in a) if (q(k) < a[k] && (v.j.estoque[k] || 0) > 0) { if (m.length >= v.j.cap) { const s = [...new Set(m)].find(x => q(x) > (a[x] || 0)); if (!s) return false; this.devolver(v, s); } return this.pegarAgora(v, k, 1); } return false; }
   /* anda até um ponto do chão: o corredor mais perto, encostado no carro se o toque foi perto dele */
   irPara(v, x, z) { if (v.caido) return false; this.cancelar(v); v.fila = []; if (Math.abs(x) > 5.95 || z > 1) { if (Math.sign(x) === Math.sign(v.base.x) && Math.abs(x) > 5.95) { v.fila.push({ base: 1 }); return true; } z = TRAV; } let c = 0; CORR.forEach((q, i) => { if (Math.abs(q - x) < Math.abs(CORR[c] - x)) c = i; }); v.mexeu = 9; v.fila.push({ ponto: { c, x: lim(x, CORR[c] - .42, CORR[c] + .42), z: lim(z, -32, TRAV) } }); return true; }
@@ -342,7 +355,7 @@ class Rua {
     if (v.gritos <= 0 || this.fase !== 'vermelho' || v.caido) return false; const j = v.j; if (!item) { const c = {}; for (const i of j.mao) c[i] = (c[i] || 0) + 1 - this.reservado(v, i) * .5; const s = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; if (!s) return false; item = s[0]; }
     const l = []; for (const f of this.carros) for (const c of f) if (!c.fixo && c.v < .3 && c.z > -32 && c.z < 1 && !c.ped.some(p => p.est !== 'foi' && p.est !== 'feito')) l.push(c); l.sort((a, b) => Math.hypot(a.x - v.x, a.z - v.z) - Math.hypot(b.x - v.x, b.z - v.z));
     v.gritos--; v.tot.gritou++; for (const c of l.slice(0, j.gritoN)) { const p = { id: this.id++, item, paga: Math.round(ITENS[item].preco * (.95 + this.r() * .2)), max: 14 * j.pac, t: 14 * j.pac, est: 'espera', dz: CABE[c.tipo] ? DZ[c.tipo][0] : JANELA[c.tipo], car: c, grito: 1 }; c.ped.push(p); this.diz('pedido', { p }); }
-    for (const p of this.todosPedidos()) if (p.est === 'espera') p.t = Math.min(p.max, p.t + 3); this.diz('grito', { item, n: Math.min(l.length, j.gritoN), i: v.i, x: v.x, z: v.z }); return true;
+    for (const p of this.todosPedidos()) if (p.est === 'espera') { p.t = Math.min(p.max, p.t + 3); if (this.atos) p.vis = p.vis | 1 << v.i; } this.diz('grito', { item, n: Math.min(l.length, j.gritoN), i: v.i, x: v.x, z: v.z }); return true;
   }
   /* especial de cada personagem: o círculo no chão anda com quem usou. Levou tombo antes da hora, perdeu metade da carga */
   especial(v) { if (!(v.esp >= 1) || v.espT > 0 || v.caido || this.fase !== 'vermelho') return false; v.esp = 0; v.espT = ESP.aviso; this.diz('espAviso', { i: v.i, x: v.x, z: v.z }); return true; }
@@ -366,17 +379,17 @@ class Rua {
     else if (h === 'pique') v.pique = 4; else if (h === 'mao') v.leve = 3; else if (h === 'figa') v.figa = 22; else if (h === 'simpatia') v.simp = 6;
     v.usos[h]--; this.diz('usou', { h, i: v.i, x: v.x, z: v.z }); return true;
   }
-  /* ---------- golpes de chefe: só no duelo final. Avisam 1,5 segundo antes e todo golpe tem saída ---------- */
+  /* ---------- golpes de chefe: no duelo final e, uma vez, no ensaio da fase anterior (atos.js). Avisam 1,5 segundo antes e todo golpe tem saída ---------- */
   passoGolpe(dt) {
     const g = this.golpe, tr = this.dia.pedagio ? this.turnoT : this.ft; if (this.fase !== 'vermelho') { if (g) this.fimGolpe(null); return; } const C = this.v[this.gi], A = this.v[1 - this.gi];
-    if (!g) { if (this.gn >= (this.farol >= 4 ? 2 : 1) || tr < this.gq || this.resta() < 8 || C.caido) return; if (this.armaGolpe(C, A)) { this.gn++; this.diz('golpe', { g: this.golpe.tipo, i: C.i, est: 'aviso' }); } else this.gq = tr + .6; return; }
+    if (!g) { if (this.gn >= (this.farol >= 4 && !this.ensaia ? 2 : 1) || tr < this.gq || this.resta() < 8 || C.caido) return; if (this.armaGolpe(C, A)) { this.gn++; this.diz('golpe', { g: this.golpe.tipo, i: C.i, est: 'aviso' }); } else this.gq = tr + .6; return; }
     g.t -= dt; const vivos = () => g.al.filter(p => p.est === 'espera' || p.est === 'atende');
     if (g.est === 'aviso') {
       if (g.tipo === 'rasante') { const ja = Math.abs(C.x - CORR[g.c]) < .5 && Math.abs(C.z - g.z0) < .6; if (C.caido) return this.fimGolpe(true); if (!ja && !C.acao && !C.fila.length) C.fila.push({ ponto: { c: g.c, x: CORR[g.c], z: g.z0 } }); if (!ja && !C.rota.length) C.pique = Math.max(C.pique, .5); if (g.t > 0) return; if (!ja) { if (g.t < -2.6) this.fimGolpe(null); return; } this.cancelar(C); C.est = 'rasante'; C.anda = 1; C.x = CORR[g.c]; g.est = 'vai'; g.t = 4; this.diz('golpe', { g: g.tipo, i: C.i, est: 'vai' }); return; }
       if (g.tipo === 'arrastao' && vivos().some(p => p.est === 'atende' && p.por === A.i) || g.tipo === 'leilao' && g.al[0].est !== 'espera') return this.fimGolpe(g.al.some(p => p.por === A.i));
       if (g.t > 0) return; g.est = 'vai'; this.diz('golpe', { g: g.tipo, i: C.i, est: 'vai' });
       if (g.tipo === 'arrastao') { this.cancelar(C); C.fila = []; for (const p of vivos()) { const j = C.j, n = j.mao.filter(i => i === p.item).length; if (n < g.al.filter(q => q.item === p.item).length) { if ((j.estoque[p.item] || 0) > 0) j.estoque[p.item]--; if (j.mao.length >= j.cap) { const k = j.mao.findIndex(i => !g.al.some(q => q.item === i)); j.mao.splice(Math.max(0, k), 1); } j.mao.push(p.item); } C.fila.push({ car: p.car, p }); } C.arr = 1; g.t = 9; }
-      else if (g.tipo === 'promocao') { for (const p of g.al) if (p.est === 'espera') { p.item = g.item; p.paga = Math.round(ITENS[g.item].preco * (1 + this.r() * .2)); p.trocou = 1; p.t = Math.min(p.max, p.t + 4); } this.fimGolpe(false); }
+      else if (g.tipo === 'promocao') { for (const p of g.al) if (p.est === 'espera') { p.item = g.item; p.paga = Math.round(ITENS[g.item].preco * (1 + this.r() * .2)); p.trocou = 1; delete p.muda; p.t = Math.min(p.max, p.t + 4); } this.fimGolpe(false); }
       else if (g.tipo === 'caixote') { this.caixotes.push({ id: this.id++, f: g.f, z: g.z, t: 8 }); const pegou = Math.abs(A.x - FAIXAS[g.f]) < 1.5 && Math.abs(A.z - g.z) < 1; if (pegou && !this.protege(A)) this.tontear(A, 1.2, true); if (pegou) A.x = FAIXAS[g.f] + (A.x < FAIXAS[g.f] ? -1.8 : 1.8); for (const v of this.v) if (!v.caido) v.rota = []; this.fimGolpe(!pegou); }
       else if (g.tipo === 'leilao') g.t = 13; else if (g.tipo === 'raca') { C.raca = 6; g.t = 6; } else if (g.tipo === 'prosa') g.t = 5; return;
     }
@@ -387,7 +400,7 @@ class Rua {
     else if (g.tipo === 'prosa') { if (g.t <= 0 || !vivos().length) this.fimGolpe(false); }
   }
   armaGolpe(C, A) {
-    const t = this.gt, perto = v => (a, b) => Math.hypot(a.car.x - v.x, a.car.z - v.z) - Math.hypot(b.car.x - v.x, b.car.z - v.z), L = this.todosPedidos().filter(p => p.est === 'espera' && !p.car.moto && p.t > 5 && p.car.z > -30), g = { tipo: t, i: C.i, est: 'aviso', t: 1.5, al: [] };
+    const t = this.gt, perto = v => (a, b) => Math.hypot(a.car.x - v.x, a.car.z - v.z) - Math.hypot(b.car.x - v.x, b.car.z - v.z), L = this.todosPedidos().filter(p => p.est === 'espera' && !p.car.moto && p.t > 5 && p.car.z > -30), g = { tipo: t, i: C.i, est: 'aviso', t: this.ensaia ? 2.6 : 1.5, al: [] }; // no ensaio, o aviso é mais comprido
     if (t === 'arrastao') { if (L.length < 3) return false; g.al = L.sort(perto(C)).slice(0, 3); this.cancelar(C); }
     else if (t === 'rasante') { if (Math.abs(A.x) > 5.95 || A.z > .5 || A.caido || C.z < -8 && C.z > -23) return false; g.c = 0; CORR.forEach((q, i) => { if (Math.abs(q - A.x) < Math.abs(CORR[g.c] - A.x)) g.c = i; }); g.z0 = C.z < -15 ? -30 : TRAV; this.cancelar(C); C.fila = [{ ponto: { c: g.c, x: CORR[g.c], z: g.z0 } }]; C.pique = 3; }
     else if (t === 'promocao') { const c = {}; for (const i of C.j.mao) c[i] = (c[i] || 0) + 1; let k = Object.entries(c).sort((a, b) => b[1] * ITENS[b[0]].preco - a[1] * ITENS[a[0]].preco)[0]; if (!k) return false; g.item = k[0]; g.al = L.filter(p => p.item !== g.item).sort(perto(A)).slice(0, 3); if (g.al.length < 2) return false; }
@@ -399,14 +412,14 @@ class Rua {
   /* escapou: true se quem levou o golpe achou a saída, false se não, null se o golpe não chegou a acontecer */
   fimGolpe(escapou) {
     const g = this.golpe; if (!g) return; this.golpe = null; const C = this.v[g.i], A = this.v[1 - g.i]; C.arr = 0; if (C.est === 'rasante') C.est = 'parado'; if (g.tipo === 'arrastao' || g.tipo === 'rasante') { C.fila = C.fila.filter(a => !a.ponto); if (C.acao && C.acao.ponto) { C.acao = null; C.rota = []; } }
-    for (const p of g.al) if (p.preso !== undefined) delete p.preso; if (escapou) A.tot.esc++; this.gq = (this.dia.pedagio ? this.turnoT : this.ft) + 4 + this.r() * 3; this.diz('golpe', { g: g.tipo, i: g.i, est: 'fim', ok: escapou });
+    for (const p of g.al) if (p.preso !== undefined) delete p.preso; if (escapou) A.tot.esc++; if (this.ensaia && g.est === 'aviso') this.gn = 0; this.gq = (this.dia.pedagio ? this.turnoT : this.ft) + 4 + this.r() * 3; this.diz('golpe', { g: g.tipo, i: g.i, est: 'fim', ok: escapou });
   }
   guiar(v, x, z) { v.stick.x = x; v.stick.z = z; }
   apitar() { if (this.controla && this.fase === 'vermelho' && this.ft > 2) { this.abrir(); return true; } return false; }
 
   passo(dt = PASSO) {
     if (this.fim) return; this.t += dt; for (let i = this.agenda.length - 1; i >= 0; i--) if (this.agenda[i].t <= this.t) this.agenda.splice(i, 1)[0].fn();
-    this.passoFarol(dt); this.passoCarros(dt); this.passoMotos(dt); if (this.gente.length) this.passoGente(dt); this.passoLugar(dt); if (this.gt) this.passoGolpe(dt); const o = this.vez = !this.vez; for (const v of o ? this.v : [...this.v].reverse()) this.passoVendedor(v, dt);
+    this.passoFarol(dt); this.passoCarros(dt); this.passoMotos(dt); if (this.gente.length) this.passoGente(dt); this.passoLugar(dt); if (this.atos) this.atos.passo(dt); if (this.gt) this.passoGolpe(dt); const o = this.vez = !this.vez; for (const v of o ? this.v : [...this.v].reverse()) this.passoVendedor(v, dt);
     for (const c of this.chao) c.t -= dt; this.chao = this.chao.filter(c => c.t > 0 && !c.usada);
     if (this.derrete > 0 && this.fase !== 'vermelho' && (this.derrete -= dt) <= 0) for (const v of this.v) { const j = v.j, n = j.gelo ? 0 : j.mao.filter(i => i === 'picole').length; if (n) { j.mao = j.mao.filter(i => i !== 'picole'); this.diz('derreteu', { n, i: v.i }); } }
     if (this.fase === 'fim' && this.ft > this.dur && (this.eu.naBase() || this.eu.manual || this.ft > 12)) { this.fim = true; this.diz('fim'); }
@@ -415,4 +428,4 @@ class Rua {
   todosPedidos() { const l = []; for (const f of this.carros) for (const c of f) for (const p of c.ped) if (p.est === 'espera' || p.est === 'atende') l.push(p); for (const q of [this.motos, this.gente]) for (const m of q) for (const p of m.ped) if (p.est === 'espera' || p.est === 'atende') l.push(p); return l; }
   pedido(id) { for (const p of this.todosPedidos()) if (p.id === id) return p; return null; }
 }
-if (typeof module !== 'undefined') module.exports = { TOMATE, Rua, Vendedor, BARRACAS, TURNO, FAIXAS, CORR, TAM, TIPOS_V, PASSO, TRAV, BASES, JANELA, lim, sorte };
+if (typeof module !== 'undefined') module.exports = { TOMATE, sorteia, CABE, DZ, Rua, Vendedor, BARRACAS, TURNO, FAIXAS, CORR, TAM, TIPOS_V, PASSO, TRAV, BASES, JANELA, lim, sorte };

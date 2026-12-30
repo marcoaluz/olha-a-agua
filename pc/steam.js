@@ -3,7 +3,7 @@
    Biblioteca: steamworks-ffi-node (chama a DLL oficial da Valve). Rede: ISteamNetworkingSockets, P2P pelos servidores da Valve.
    Sem Steam, sem DLL ou sem número do jogo, o resto do jogo roda igual e o online diz por quê. */
 const fs = require('fs'), path = require('path'), { Sala } = require('./sala.js');
-const PROTO = 1; // mude quando o que vai pela rede (js/rede.js, js/steam.js ou sala.js) deixar de combinar com a versão anterior
+const PROTO = 3; // mude quando o que vai pela rede (js/rede.js, js/steam.js ou sala.js) deixar de combinar com a versão anterior
 const TESTE = 480; // Spacewar, da Valve: só para testar, nunca para vender
 
 function ligarSteam({ app, ipcMain, janela, versao }) {

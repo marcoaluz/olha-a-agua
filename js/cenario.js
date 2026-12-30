@@ -2178,6 +2178,7 @@ class Cenario {
   /* altura da rua em z: 0 em todo lugar, sobe na ladeira depois de z = -36,5. Serve para assentar carro que vem do fundo */
   altura(z) { const L = this.L; return L && L.altura ? L.altura(z) : 0; }
   gol() { const L = this.L; if (L && L.gol) L.gol(); return this; } // estádio
+  meiaNoite(b) { const g = this.L && this.L.evs.virada, f = g && g.getObjectByName('fogos'); if (f) f.visible = b; return this; } // réveillon: na campanha, só depois da meia-noite
   _cor(alvo, j, cinza, claro, quente = 0) { const h = this._h, r = h[j], g = h[j + 1], b = h[j + 2], l = r * .3 + g * .55 + b * .15; alvo.setRGB((r + (l * .93 - r) * cinza) * claro * (1 + quente * .06), (g + (l * .99 - g) * cinza) * claro, (b + (l * 1.12 - b) * cinza) * claro * (1 - quente * .08)); return alvo; }
   aplicar() {
     const h = this._h, c = this._c, U = this.U, s = this.luzDia, ap = this._apag, nt = h[6], az = h[1] * Math.PI / 180, el = h[2] * Math.PI / 180, fl = this.relampago, esc2 = Math.max(nt, c[10] * .62, c[9] * .5);
@@ -2195,8 +2196,10 @@ class Cenario {
     if (this.L && this.L.aoHora) this.L.aoHora(this._k); this.enquadrar();
   }
   neb() { const L = this.L, e = L && L.evs[this._ev]; return Math.max(this._c[12], e && e.userData.neblina || 0); }
+  /* no dia em que a neblina vai e vem (atos.js): lim é até onde se enxerga; 0 = dia comum */
+  fecharNeblina(lim, dt) { if (!lim) { this._nev = 0; return; } const alvo = lim > 60 ? 40 : lim; this._nev = this._nev ? this._nev + (alvo - this._nev) * (1 - Math.exp(-dt * .9)) : alvo; }
   nevoar(camera) { // neblina presa ao chão da rua: vale para qualquer câmera
-    const n = this.neb(), f = this.cena.fog, U = this.U; U.nebl.value = n; this.veu.visible = n > .02; if (camera && n > .002) { const e = camera.matrixWorldInverse.elements, d = z => -(e[6] * .35 + e[10] * z + e[14]), a = d(-15.5), b = d(-30), N = Math.max(1, a), F = Math.max(N + 6, N + (b - a) / .47); f.near = mist(this._fn, N, n); f.far = mist(this._ff, F, Math.sqrt(n)); } else { f.near = this._fn; f.far = this._ff; } U.fogN.value = f.near; U.fogF.value = f.far;
+    const V = this._nev || 0, q = V ? Math.min(1, Math.max(0, (40 - V) / 26)) : 0, n = V ? mist(.42, 1, q) : this.neb(), z1 = V ? mist(-15.5, -V * .5, q) : -15.5, z2 = V ? mist(-32, -V - 6, q) : -30, f = this.cena.fog, U = this.U; U.nebl.value = n; this.veu.visible = n > .02; if (camera && n > .002) { const e = camera.matrixWorldInverse.elements, d = z => -(e[6] * .35 + e[10] * z + e[14]), a = d(z1), b = d(z2), N = Math.max(1, a), F = Math.max(N + 6, N + (b - a) / mist(.47, .93, q)); f.near = mist(this._fn, N, n); f.far = mist(this._ff, F, Math.sqrt(n)); } else { f.near = this._fn; f.far = this._ff; } U.fogN.value = f.near; U.fogF.value = f.far;
   }
   enquadrar() { // ajusta a câmera de sombra ao retângulo da rua, na direção do sol
     const s = this.luzDia, m = this._lv.lookAt(s.position, s.target.position, this._up), v = this._v, q = s.shadow.camera, [X0, X1] = (this.L && this.L.planta.sombra) || [-14, 14]; m.setPosition(s.position); m.invert(); let a = 1e9, b = -1e9, c = 1e9, d = -1e9, n = 1e9, f = -1e9;

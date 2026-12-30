@@ -51,6 +51,8 @@ async def main():
         n=3 if MODO=='duelo' else 2;rodada=0
         for rodada in range(n):
             if os.environ.get('LUGAR'): await A.evaluate("l=>{JG.partida.lugar=l}",os.environ['LUGAR'])
+            # a segunda rodada tem ato: a fase é a do ATO (o bloco, se não disser outra)
+            ato=rodada==1 and await A.evaluate("n=>{const m=JG.partida,d=DIAS.find(d=>d.nome===n);m.lugar=MUNDOS[d.m].id;for(let s=1;s<4000;s++)if(diaDaRodada(m,s).nome===n){m.sem=s;return d.atos[0].t}return ''}",os.environ.get('ATO','Bloco na rua'))
             for f in (B,A): await f.evaluate("document.getElementById('bCam2').click()")
             for f in (A,B): await f.wait_for_function("JG.tela==='dia'",timeout=15000)
             if rodada==0:
@@ -61,6 +63,11 @@ async def main():
             ca,cb=dict(json.loads(await A.evaluate(carros))),dict(json.loads(await B.evaluate(carros)));juntos=ca.keys()&cb.keys();ok(f'rodada {rodada+1}: mesmos carros nas duas telas',len(juntos)>3 and all(ca[i]==cb[i] for i in juntos),f'{len(juntos)} em comum')
             await foto(f'4_rodada{rodada+1}')
             await A.evaluate("JG.rua.farol=Math.max(JG.rua.farol,(JG.rua.dia.farois||9)-1),JG.rua.dia.pedagio&&(JG.rua.t=Math.max(JG.rua.t,JG.rua.dia.tempo-20))") # pula para o último sinal
+            if ato:
+                vale="!!(JG.rua.atos&&/desce|passa|cobra|sobe|espera/.test(JG.rua.atos.l[0].est)||JG.rua.todosPedidos().some(p=>p.par||p.x>1))"
+                for f in (A,B): await f.wait_for_function(vale,timeout=60000)
+                await pg.wait_for_timeout(3500);await foto('ato');est="JSON.stringify([JG.rua.dia.nome,JG.rua.turma.filter(g=>g.bloco).length,JG.rua.atos.l[0].t])"
+                a,c=await A.evaluate(est),await B.evaluate(est);ok('o ato aparece igual nas duas telas',a==c,a+' x '+c)
             for f in (A,B): await f.wait_for_function("JG.tela==='balanco'",timeout=200000)
             a,c=await A.evaluate(placar),await B.evaluate(placar);ok(f'rodada {rodada+1}: placar igual',a==c,a+' x '+c);print('      ',a);print('       memória',await A.evaluate("Math.round(performance.memory.usedJSHeapSize/1e6)+' MB, '+JSON.stringify(J_info())"));await foto(f'5_fim{rodada+1}')
             if await A.evaluate("!!JG.partida.acabou"): break
