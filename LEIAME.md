@@ -17,7 +17,7 @@ Mudou um arquivo, salve e recarregue a página do jogo. Não precisa instalar na
 | Menus e telas | `js/telas.js` e `index.html` |
 | Personagens e carros | `js/modelos.js` |
 | Os lugares | `js/cenario.js` |
-| Música e sons | `js/som.js` |
+| Música e sons | `js/som.js`, `js/vozes.js` (a voz de cada personagem) |
 
 O `CLAUDE.md` explica o projeto por dentro. Quem usa o Claude Code nesta pasta já parte dele.
 

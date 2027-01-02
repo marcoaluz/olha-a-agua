@@ -84,4 +84,4 @@ Arquivo: `ambiente/<nome>.mp3`. Os textos e o volume de cada um ficam em `AMBIEN
 | chuva | Chuva na calçada, por cima do lugar |
 | trovao1, trovao2 | Trovão |
 
-As conversas da história não têm voz gravada, por decisão do escopo: só o resmungo sintetizado.
+As conversas da história não têm voz gravada, por decisão do escopo: usam a língua inventada de `js/vozes.js`, com uma voz própria para cada personagem. Enquanto os gritos e as reações acima não forem gravados, eles também saem dali.
