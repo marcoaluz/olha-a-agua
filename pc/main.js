@@ -16,7 +16,7 @@ ipcMain.on('conquista', (e, id) => { if (steam && /^[a-z0-9_]+$/.test(id)) steam
 
 function abrir() {
   let cheia = true; try { cheia = JSON.parse(ler()).cheia !== false; } catch (e) {}
-  jan = new BrowserWindow({ width: 1280, height: 720, minWidth: 960, minHeight: 540, fullscreen: cheia && !process.env.TESTE, backgroundColor: '#ffd505', title: 'Olha a Água!', autoHideMenuBar: true, icon: path.join(__dirname, 'icone.png'), webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, additionalArguments: DEMO ? ['--demo-agua'] : [] } });
+  jan = new BrowserWindow({ width: 1280, height: 720, minWidth: 960, minHeight: 540, fullscreen: cheia && !process.env.TESTE, backgroundColor: '#05060b', title: 'Olha a Água!', autoHideMenuBar: true, icon: path.join(__dirname, 'icone.png'), webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, additionalArguments: DEMO ? ['--demo-agua'] : [] } });
   jan.removeMenu(); jan.loadFile(path.join(__dirname, 'jogo', 'index.html'));
   jan.webContents.setWindowOpenHandler(({ url }) => { if (/^https:/.test(url)) shell.openExternal(url); return { action: 'deny' }; }); jan.webContents.on('will-navigate', e => e.preventDefault());
   jan.webContents.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && i.key === 'F11') { jan.setFullScreen(!jan.isFullScreen()); e.preventDefault(); } });

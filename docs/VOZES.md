@@ -1,5 +1,15 @@
 # Vozes, músicas e ambiente para gravar
 
+## Como as vozes estão hoje
+Nenhuma voz é gravada: `js/vozes.js` monta todas na hora, sem custo. Todo mundo fala uma língua inventada, com voz fina, rápida e cantada, como bichinho de desenho (escolha do dono, janeiro de 2027). É só o estilo: nenhuma palavra nem voz de personagem de filme foi copiada.
+
+- **Mais graves do grupo:** Seu Semá, Gilmar, Seu Bira e Zeca. **Mais fina:** Nanda.
+- **Mudar uma voz:** em `PERFIL`, `f` é a altura, `k` a garganta (maior, mais fina), `canta` a melodia e `ritmo` a duração das sílabas. Os fregueses ficam em `FREGUES`.
+- **Conferir:** `node testes/vozes.js`. **Ouvir:** `node testes/vozes.js wav <pasta>`.
+
+As vozes descritas abaixo são o plano para o caso de um dia gravar com gente ou no ElevenLabs. Elas são de timbre natural: se for gravar, decida antes se mantém o estilo fino.
+
+## Como gravar
 O jogo já toca com som sintetizado. Cada MP3 gravado entra no lugar do sintetizado, então dá para fazer aos poucos.
 
 1. No ElevenLabs, escolha ou crie uma voz para cada personagem e copie o ID de cada uma para `ferramentas/vozes.json`.
@@ -84,4 +94,4 @@ Arquivo: `ambiente/<nome>.mp3`. Os textos e o volume de cada um ficam em `AMBIEN
 | chuva | Chuva na calçada, por cima do lugar |
 | trovao1, trovao2 | Trovão |
 
-As conversas da história não têm voz gravada, por decisão do escopo: só o resmungo sintetizado.
+As conversas da história não têm voz gravada, por decisão do escopo: usam a língua inventada de `js/vozes.js`, com uma voz própria para cada personagem. Enquanto os gritos e as reações acima não forem gravados, eles também saem dali.

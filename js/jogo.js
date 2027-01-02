@@ -49,10 +49,10 @@ function montarRua(d, jogs, op = {}) { // prepara cena e regras de uma fase
 }
 /* retratos e ícones que o painel da fase vai pedir, feitos um por vez enquanto a pessoa lê a conversa ou o jornal */
 let tAd = 0; function adiantar() {
-  clearTimeout(tAd); if (window.PARADO) return; const l = [() => Telas.retrato('sema', 'feliz')]; JG.quem.forEach((q, i) => { if (q) l.push(() => Telas.retrato(q, 'feliz', JG.visual[i])); }); const rival = JG.quem[1]; if (rival) l.push(() => Telas.retrato(rival, 'grito')); for (const h of HABS) l.push(() => JG.ic(h)); for (const q of JG.quem) if (q) l.unshift(() => JG.ic('esp_' + ESPECIAL[q].fx)); if (JG.rua && JG.rua.dia.depois) l.push(...Palco2.tarefas(JG.rua.dia.depois));
+  clearTimeout(tAd); if (window.PARADO) return; const l = [() => Telas.retrato('sema', 'feliz')]; JG.quem.forEach((q, i) => { if (q) l.push(() => Telas.retrato(q, 'feliz', JG.visual[i])); }); const rival = JG.quem[1]; if (rival) l.push(() => Telas.retrato(rival, 'grito')); for (const h of HABS) l.push(() => JG.ic(h)); for (const q of JG.quem) if (q) l.unshift(() => JG.ic('esp_' + ESPECIAL[q].fx)); if (JG.rua && JG.rua.dia.depois) l.push(...Palco2.tarefas(JG.rua.dia.depois)); if (JG.rua) l.push(...som.adianta(JG.quem.filter(Boolean), (JG.rua.dia.vende || []).map(k => ITENS[k].grito)));
   const vai = () => { const f = l.shift(); if (!f) return; try { f(); } catch (e) {} tAd = setTimeout(vai, 90); }; tAd = setTimeout(vai, 900);
 }
-const vitrine = (d, hora) => { montarRua({ ...d, vitrine: 1, atos: null, depois: d.atos ? d : null, quer: {}, pedidos: 0, farois: 1e6, motos: 0, apagao: 0, infinito: 0, pedagio: 0, onda: 0, torcida: 0, gol: 0, pes: 0, rapa: 0, tomate: 0, bonde: d.bonde, duelo: 0, verm: 24 }, [montarJogador(PERFIL(JG.quem[0]))], { fechada: d.fechada }); if (d.parado) { const r = JG.rua; r.dia.verm = 1e9; r.soltou = true; r.soltarLeva(); r.mudar('amarelo', 1.2); if (d.parado === 1) { for (let i = 0; i < 480; i++) { r.t += PASSO; r.passoFarol(PASSO); for (let k = r.agenda.length - 1; k >= 0; k--) if (r.agenda[k].t <= r.t) r.agenda.splice(k, 1)[0].fn(); r.passoCarros(PASSO); } r.ev.length = 0; if (JG.lugar !== 'pedagio') Cena.sema.userData.luz('vermelho'); } } Cena.hora = Cena.horaAlvo = hora; }; // parado: sinal fechado, os carros esperam na faixa
+const vitrine = (d, hora) => { montarRua({ ...d, vitrine: 1, vende: Object.keys(d.quer || {}), atos: null, depois: d.atos ? d : null, quer: {}, pedidos: 0, farois: 1e6, motos: 0, apagao: 0, infinito: 0, pedagio: 0, onda: 0, torcida: 0, gol: 0, pes: 0, rapa: 0, tomate: 0, bonde: d.bonde, duelo: 0, verm: 24 }, [montarJogador(PERFIL(JG.quem[0]))], { fechada: d.fechada }); if (d.parado) { const r = JG.rua; r.dia.verm = 1e9; r.soltou = true; r.soltarLeva(); r.mudar('amarelo', 1.2); if (d.parado === 1) { for (let i = 0; i < 480; i++) { r.t += PASSO; r.passoFarol(PASSO); for (let k = r.agenda.length - 1; k >= 0; k--) if (r.agenda[k].t <= r.t) r.agenda.splice(k, 1)[0].fn(); r.passoCarros(PASSO); } r.ev.length = 0; if (JG.lugar !== 'pedagio') Cena.sema.userData.luz('vermelho'); } } Cena.hora = Cena.horaAlvo = hora; }; // parado: sinal fechado, os carros esperam na faixa
 const horaDe = (d, n) => d.infinito ? (.2 + n * .055) % 1 : d.noite ? .86 + Math.min(.12, n * .02) : (d.ini ?? .32) + .42 * Math.min(1, n / (d.farois || 5));
 
 /* ---------- menu ---------- */
@@ -334,7 +334,7 @@ function encomenda(e, meu) {
 function golpe(e) {
   const C = Cena, r = JG.rua, g = r.golpe, ch = r.v[e.i], eu = r.v[1 - e.i];
   if (e.est === 'aviso') { C.usaT[e.i] = .6; C.usaQ[e.i] = null; som.efeito('golpe'); som.reage('golpe', ch.quem); Telas.golpe(e.g, ch.quem); C.tremor = .35; if (e.g === 'promocao') { C.onda.position.set(ch.x, .05, ch.z); C.ondaT = .5; } if (e.g === 'caixote' && g) C.placa('caixote', 'Caixote', FAIXAS[g.f], 1.9, g.z, 1.6); }
-  else if (e.est === 'vai') { if (e.g === 'rasante') som.efeito('patins'); else if (e.g === 'caixote') { som.efeito('caixote'); C.tremor = 1; if (g) C.chuva(FAIXAS[g.f] || 0, .6, g.z || 0, 10, .8); } else if (e.g === 'promocao') { som.efeito('grito', { txt: 'promoção', g: ELENCO_JOGO[ch.quem].g }); C.onda.position.set(ch.x, .05, ch.z); C.ondaT = .5; } else som.efeito('pique'); }
+  else if (e.est === 'vai') { if (e.g === 'rasante') som.efeito('patins'); else if (e.g === 'caixote') { som.efeito('caixote'); C.tremor = 1; if (g) C.chuva(FAIXAS[g.f] || 0, .6, g.z || 0, 10, .8); } else if (e.g === 'promocao') { som.pregar('promoção', ch.quem); C.onda.position.set(ch.x, .05, ch.z); C.ondaT = .5; } else som.efeito('pique'); }
   else if (e.ok === true) { C.pop(eu.x, 3.3, eu.z, { arrastao: 'Quebrou a corrente!', rasante: 'Desviou!', promocao: 'Calou a promoção!', caixote: 'Passou raspando!', leilao: 'O leilão é seu!', raca: 'Deixou a raça passar', prosa: 'Soltou os fregueses!' }[e.g], 'bom'); som.efeito('figa'); }
   else if (e.ok === false && (e.g === 'rasante' || e.g === 'caixote')) som.reage('tombo', eu.quem);
 }
@@ -382,7 +382,11 @@ setInterval(() => { if (document.hidden && !window.PARADO && JG.modo === 'online
 /* ---------- controles ---------- */
 const acorda = () => { som.ligado = P.som; som.iniciar(); som.volumes(P); entrar(); };
 /* o navegador só libera o som depois de um clique: a tela de abertura espera por ele, e o menu já entra com música */
-let espera = false; function entrar() { if (!espera) return; espera = false; const c = $('carga'); c.style.opacity = 0; setTimeout(() => c.remove(), 520); }
+/* a marca do estúdio cobre a carga por pelo menos MARCA_MS, contados de quando ela apareceu; a montagem da cena só começa depois que ela está na tela */
+const MARCA_MS = 2600; let marcaDesde = 0;
+const marcaVista = window.PARADO ? Promise.resolve() : ($('marca').querySelector('img').decode?.().catch(() => {}) || Promise.resolve()).then(() => new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 1000); /* aba escondida não desenha */ })).then(() => { marcaDesde = performance.now(); });
+const marcaSai = () => { const m = $('marca'); if (!m || m.dataset.sai) return; m.dataset.sai = 1; if (window.PARADO) return m.remove(); m.style.opacity = 0; m.style.pointerEvents = 'none'; setTimeout(() => m.remove(), 460); };
+let espera = false; function entrar() { if (!espera) return; const m = $('marca'), coberta = m && !m.dataset.sai; marcaSai(); espera = false; const c = $('carga'); if (coberta) return c.remove(); /* do logo direto para o menu, sem piscar amarelo */ c.style.opacity = 0; setTimeout(() => c.remove(), 520); }
 addEventListener('pointerdown', acorda, true); addEventListener('keydown', e => { const abre = espera; acorda(); if (abre) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 let gesto = null; const tl = $('tela');
 tl.addEventListener('pointerdown', e => { if (JG.tela !== 'dia' || JG.locais === 2) return; gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, a: Cena.arrasto, moveu: false }; try { tl.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -415,9 +419,11 @@ jaNoToque($('bFim'), pausar); $('bSair').onclick = () => JG.modo === 'infinito' 
 
 /* ---------- começo ---------- */
 async function comecarJogo(d) {
-  carregar(d); som.ligado = P.som; botaoSom(); try { await Promise.all([document.fonts.load('40px Knewave'), document.fonts.load('800 20px "Barlow Condensed"')]); } catch (e) {} await new Promise(r => setTimeout(r, 60));
-  try { for (const k of ORDEM) JG.icone[k] = Modelos.icone(k, 160); Cena.montar(); Cena.medir(); irMenu(); Cena.camera(99); atualizar(1 / 60); Cena.estrear(); Cena.desenhar(); espera = true; if (window.PARADO || window.NATIVO || navigator.userActivation?.hasBeenActive || !P.som) entrar(); else { const c = $('carga'); c.classList.add('pronta'); c.querySelector('p').textContent = _('Clique para entrar'); } window.PRONTO = true; if (!window.PARADO) Telas.estrear(); if (window.NATIVO && NATIVO.steam) Steam.ligar(); requestAnimationFrame(quadro); }
-  catch (e) { console.error(e); $('carga').querySelector('p').textContent = _('Este navegador está sem gráficos 3D. Ative a aceleração de hardware ou abra em outro navegador.'); }
+  carregar(d); som.ligado = P.som; botaoSom(); await marcaVista; try { await Promise.all([document.fonts.load('40px Knewave'), document.fonts.load('800 20px "Barlow Condensed"')]); } catch (e) {} await new Promise(r => setTimeout(r, 60));
+  try { for (const k of ORDEM) JG.icone[k] = Modelos.icone(k, 160); Cena.montar(); Cena.medir(); irMenu(); Cena.camera(99); atualizar(1 / 60); Cena.estrear(); Cena.desenhar(); espera = true; const direto = () => window.NATIVO || navigator.userActivation?.hasBeenActive || !P.som;
+    if (window.PARADO) entrar(); else { if (!direto()) { const c = $('carga'); c.classList.add('pronta'); c.querySelector('p').textContent = _('Clique para entrar'); } setTimeout(() => direto() ? entrar() : marcaSai(), Math.max(0, MARCA_MS - (performance.now() - marcaDesde))); }
+    window.PRONTO = true; if (!window.PARADO) Telas.estrear(); if (window.NATIVO && NATIVO.steam) Steam.ligar(); requestAnimationFrame(quadro); }
+  catch (e) { console.error(e); marcaSai(); $('carga').querySelector('p').textContent = _('Este navegador está sem gráficos 3D. Ative a aceleração de hardware ou abra em outro navegador.'); }
 }
 window.JOGO = { JG, Cena, Telas, som, get P() { return P; }, set P(v) { P = v; }, atualizar, irMenu, abrirFase, comecar, novaCampanha, loja, final, semFim, rapida, doisJogadores, saguao, salvar, converter, mapa, continuar, campanhas, estornar, vestiario, META_DUPLA, metades, conquista, Comando, iniciarRodada, novaPartida, entreRodadas, vitrine, elenco, montarRua, fecharFase, abrirFesta, FESTAS, custoCompra };
 window.claude?.hot?.snapshot?.(() => ({ P }));

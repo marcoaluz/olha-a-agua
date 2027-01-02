@@ -18,15 +18,18 @@ Mudou um arquivo, salve e recarregue a página do jogo. Não precisa instalar na
 | Personagens e carros | `js/modelos.js` |
 | Os lugares | `js/cenario.js` |
 | Música e sons | `js/som.js` |
+| A voz de cada personagem | `PERFIL` e `FREGUES`, no começo de `js/vozes.js` |
+| O logo do estúdio na abertura | `marca/gdm-logo-1536.webp` |
 
 O `CLAUDE.md` explica o projeto por dentro. Quem usa o Claude Code nesta pasta já parte dele.
 
 ## Conferir depois de mudar (precisa do Node.js 20 ou mais novo)
 - `node testes/robo.js 0.6 1` joga a campanha inteira sozinho.
 - `node testes/idioma.js` acha texto sem inglês.
+- `node testes/vozes.js` confere as vozes; `node testes/vozes.js wav <pasta>` grava amostras para ouvir.
 
 ## Programa de Windows
 Fica na pasta `pc`. O passo a passo está em `pc/LEIAME.md`.
 
 ## Online
-Fora do link do Claude, o online só liga duas abas do mesmo navegador. Entre duas casas ele funciona pelo link do jogo; na Steam, a parte de rede ainda precisa ser feita. O modo de dois jogadores no mesmo computador funciona em qualquer lugar.
+Fora do link do Claude, o online só liga duas abas do mesmo navegador. Entre duas casas ele funciona pelo link do jogo; na Steam, a rede está escrita e testada com uma Steam de mentira, e falta testar com duas contas de verdade (`docs/ONLINE_STEAM.md`). O modo de dois jogadores no mesmo computador funciona em qualquer lugar.

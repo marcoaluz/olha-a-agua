@@ -3,7 +3,7 @@
   "productName": "Olha a Agua",
   "version": "3.0.0",
   "description": "Olha a Água! Traffic Light Hustle",
-  "author": "GameDev.M Game Development Studio",
+  "author": "GDM Game Development Studio",
   "main": "main.js",
   "scripts": {
     "start": "electron .",

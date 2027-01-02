@@ -19,6 +19,13 @@
 
 Tamanhos: https://partner.steamgames.com/doc/store/assets/standard e https://partner.steamgames.com/doc/store/assets/libraryassets
 
+## Trailer
+43 segundos, 1920×1080 a 60 quadros, em português e inglês. Filma o próprio jogo, com as vozes atuais, e termina com o nome GDM Game Development Studio. Precisa do ffmpeg, e a pasta de trabalho guarda as cenas:
+1. `python ferramentas/trailer/filmar.py <ffmpeg> <pasta de trabalho> pt`
+2. `python ferramentas/trailer/montar.py <ffmpeg> <pasta de trabalho> pt <saida.mp4>`
+
+Para o inglês, troque `pt` por `en`. Se só o som mudou, basta o passo 2. Mudou uma voz ou o nome do estúdio, refaça antes de publicar.
+
 ## Demo
 `cd pc && node montar.mjs --demo`: só o primeiro mundo. Com o número do jogo inteiro em `LOJA_STEAM` (`js/jogo.js`), a tela final ganha o botão que abre a página na Steam.
 

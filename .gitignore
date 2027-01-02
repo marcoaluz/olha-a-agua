@@ -8,3 +8,4 @@ pc/saida/
 pc/demo.txt
 pc/steamworks_sdk/
 pc/steam_appid.txt
+__pycache__/

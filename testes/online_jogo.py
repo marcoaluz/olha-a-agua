@@ -33,6 +33,7 @@ async def main():
         if '--mem' in sys.argv: asyncio.create_task(vigia())
         await pg.goto(f'http://127.0.0.1:{srv.server_port}/dois.html');A,B=pg.frame('a'),pg.frame('b')
         for f in (A,B): await f.wait_for_function('window.PRONTO===true',timeout=40000)
+        for f in (A,B): await f.wait_for_function("!document.getElementById('marca')",polling=250,timeout=90000)
         async def foto(n):
             if FOTOS: await pg.screenshot(path=f'{FOTOS}/on_{MODO}_{n}.png')
         async def clica(f,t): await f.evaluate("t=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===t&&b.getClientRects().length&&!b.disabled);if(!b)throw new Error('sem botão '+t);b.click()}",t)

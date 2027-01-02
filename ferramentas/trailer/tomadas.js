@@ -93,7 +93,7 @@ function legendas(T, s) {
   if (T.titulo) {
     let n = 0; [['Olha a', 88, 74], ['Água!', 104, 350]].forEach(([l, x, y]) => { medida(l).forEach(([c, dx]) => { const t = Math.max(0, Math.min(1, (s - .04 - n++ * .045) / .34)); if (t <= 0) return; const q = t >= 1 ? 1 : 1 + Math.exp(-6 * t) * Math.cos(t * 11) * (t < 1 ? 1 : 0) * 1.6, onda = Math.sin(s * 3 - n * .45) * 5 * Math.min(1, s / 2); h += `<div class="letra" style="left:${x + dx}px;top:${y - dx * .06 + onda + (1 - Math.min(1, t * 3)) * -260}px;transform:rotate(-4deg) scale(${q})">${c}</div>`; }); });
     const cx = (t0, cl, tx, st) => { const t = (s - t0) / .2; if (t > 0) h += `<div class="cx ${cl}" style="${st};transform:rotate(-2.4deg) scale(${entre(1.5, 1, 1 - Math.pow(1 - Math.min(1, t), 3))});opacity:${Math.min(1, t)}">${tx}</div>`; };
-    if (en) cx(1.7, 'az', 'Traffic Light Hustle', 'font-size:58px;bottom:326px;left:100px'); cx(2.4, 'am', en ? 'Coming soon to Steam' : 'Em breve na Steam', 'font-size:92px;bottom:' + (en ? 168 : 196) + 'px;left:96px'); if (s > 3) h += `<div class="estudio" style="opacity:${Math.min(1, (s - 3) * 3)};bottom:${en ? 96 : 122}px">GameDev.M Game Development Studio</div>`;
+    if (en) cx(1.7, 'az', 'Traffic Light Hustle', 'font-size:58px;bottom:326px;left:100px'); cx(2.4, 'am', en ? 'Coming soon to Steam' : 'Em breve na Steam', 'font-size:92px;bottom:' + (en ? 168 : 196) + 'px;left:96px'); if (s > 3) h += `<div class="estudio" style="opacity:${Math.min(1, (s - 3) * 3)};bottom:${en ? 96 : 122}px">GDM Game Development Studio</div>`;
     const f = T.seg - s; if (f < .5) h += `<div style="inset:0;background:#000;opacity:${1 - f / .5}"></div>`;
   }
   EV.innerHTML = h;
