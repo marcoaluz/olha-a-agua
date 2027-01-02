@@ -41,7 +41,7 @@ Jogo em 3D para PC, que também roda no navegador. O jogador vende num farol bra
 | `fotos/fase1.jpg` a `fase45.jpg` | Foto de cada fase, usada na prévia "Amanhã" e no mapa. Mudou o visual de uma fase: `testes/fotos.py` refaz (precisa de Playwright). `festa1.jpg` a `festa7.jpg` são das festas: `testes/fotos_festas.py`. |
 | `ferramentas/gravar.mjs` | Grava vozes, músicas e sons de ambiente no ElevenLabs a partir de `ferramentas/roteiro.mjs`. |
 | `ferramentas/loja.py` | Capturas, cápsulas e ícones das conquistas para a página da Steam, tirados do próprio jogo. Com `programa`, refaz o ícone do Windows (`pc/icone.*`), que é o Seu Semá igual ao da loja. Tamanhos, demo e requisitos em `docs/STEAM_LOJA.md`. |
-| `ferramentas/trailer/` | O trailer de 43 s, 1080p60, em português e inglês: `tomadas.js` (cenas e legendas no compasso da música), `filmar.py` (filma quadro a quadro, com `--prova` para conferir antes) e `montar.py` (efeitos do jogo, trilha e volume). |
+| `ferramentas/trailer/` | O trailer de 43 s, 1080p60, em português e inglês: `tomadas.js` (cenas e legendas no compasso da música), `filmar.py` (filma quadro a quadro, com `--prova` para conferir antes) e `montar.py` (efeitos do jogo, trilha e volume). O som usa `vozes.js`: mudou uma voz, refaça o trailer. Passo a passo em `docs/STEAM_LOJA.md`. |
 
 ## Regras do jogo que não podem quebrar
 - Mercadoria vale só para a fase e só é cobrada se a fase terminar (`P.pago`). O que sobra vira crédito (`haver`), menos o que tem `perde`.
