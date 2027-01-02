@@ -21,11 +21,12 @@ def ff(*a):
     if r.returncode: sys.exit(r.stderr[-1500:])
     return r.stderr
 async def efeitos():
+    http.server.ThreadingHTTPServer.request_queue_size=128 # com a fila de 5, um arquivo do jogo as vezes nao chegava
     srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=R));threading.Thread(target=srv.serve_forever,daemon=True).start()
     async with async_playwright() as p:
         b=await p.chromium.launch(channel='chrome');pg=await b.new_page();pg.on('console',lambda m:print(m.text) if m.text.startswith('som') else 0)
         await pg.add_init_script("window.PARADO=true");pg.on('requestfailed',lambda r:print('nao carregou',r.url,r.failure));pg.on('pageerror',lambda e:print('ERRO',e))
-        for vez in range(3): # de vez em quando o jogo nao abre aqui (causa ainda nao achada): tenta de novo e diz o que falhou
+        for vez in range(3): # de vez em quando o jogo nao abre aqui (provavel: a fila do servidor, acima): tenta de novo e diz o que falhou
             try: await pg.goto(f'http://127.0.0.1:{srv.server_port}/index.html');await pg.wait_for_function('window.PRONTO===true',timeout=30000,polling=250);break
             except Exception as e:
                 print('o jogo nao abriu, tentativa',vez+1,flush=True)

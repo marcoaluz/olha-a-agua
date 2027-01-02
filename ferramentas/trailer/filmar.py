@@ -11,6 +11,7 @@ http.server.ThreadingHTTPServer.request_queue_size=128
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(s,*a):pass
 async def main():
+    http.server.ThreadingHTTPServer.request_queue_size=128 # com a fila de 5, um arquivo do jogo as vezes nao chegava
     srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=R));threading.Thread(target=srv.serve_forever,daemon=True).start()
     async with async_playwright() as p:
         b=await p.chromium.launch(channel='chrome',args=['--use-angle=d3d11','--ignore-gpu-blocklist'])
