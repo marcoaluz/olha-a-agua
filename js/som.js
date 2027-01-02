@@ -158,7 +158,7 @@ class Som {
     else if (n === 'ganhou') [67, 71, 74, 79, 83, 86].forEach((m, i) => { this.pin(m, t + i * .08, .5); S('triangle', NOTA(m), t + i * .08, .4, .13, F); });
     else if (n === 'perdeu') [67, 63, 60, 55].forEach((m, i) => S('triangle', NOTA(m), t + i * .16, .3, .2, F));
     else if (n === 'papel') this.ruido(t, .12, .14, 3400, 'bandpass', F, 1300);
-    else if (n === 'grito') this.gogo(t, a.txt || 'olha a água', a.g === 'f' ? 1.42 : 1, a.longe ? .4 : 1);
+    else if (n === 'grito') this.pregar(a.txt || 'olha a água', a.quem || 'dinho', a.longe); // no trailer
     else if (n === 'onda') { this.ruido(t, 2.4, .5, 300, 'bandpass', F, 1500, .7); this.ruido(t + 1.2, 1.4, .3, 2400, 'highpass', F); }
     else if (n === 'bloco') { const p = .125, v = a.v ?? 1; for (let i = 0; i < 16; i++) { if (i % 8 === 4) S('sine', 118, t + i * p, .34, .75 * v, F, 58); if (i % 8 === 0) S('sine', 150, t + i * p, .22, .4 * v, F, 84); if (i % 4 === 0 || i % 4 === 3 || i === 10) this.ruido(t + i * p, .07, (i % 4 ? .13 : .2) * v, 2300, 'bandpass', F, 0, 1.2); } for (const i of [0, 3, 6, 8, 10, 13]) S('triangle', i % 8 === 0 || i === 10 ? 880 : 660, t + i * p, .1, .13 * v, F); if (a.apito) for (const d of [0, .14, .28]) { S('square', 2250, t + d, .1, .05, F, 2330); } }
     else if (n === 'fogos') { for (let i = 0; i < 7; i++) { const d = i * .42 + Math.random() * .2; S('sine', 700, t + d, .32, .07, F, 2100); this.ruido(t + d + .34, .7, .5, 700, 'lowpass', F, 90); S('sine', 120, t + d + .34, .4, .4, F, 40); this.ruido(t + d + .46, .5, .09, 6000, 'highpass', F); } }

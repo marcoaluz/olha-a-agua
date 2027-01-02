@@ -52,6 +52,7 @@ const Steam = {
 
   /* convite aceito na Steam: no menu entra direto; no meio de uma fase pergunta antes */
   convite() {
+    if (espera) entrar(); // o convite não fica escondido atrás da marca do estúdio
     const vai = () => { this.pendente = false; irMenu(); this.prepara(); this.naTela = true; this.est = { estado: 'entrando' }; this.moldura(); NATIVO.steam.pede('aceitar'); }, fora = ['menu', 'painel', 'mapa'].includes(JG.tela) && !JG.partida; if (fora) return vai();
     const t = JG.tela; if (JG.modo === 'online') { this.pendente = true; if (t === 'dia') Telas.dizer('sema', _('Chegou um convite. Ele abre quando esta partida acabar.'), 6); return; } if (t === 'dia') pausar();
     const q = JG.tela, cobre = ['pausa', 'camelo', 'escolha', 'melhoria', 'balanco', 'deposito', 'conversa'].filter(i => !$(i).hidden); Telas.confirmar('Convite da Steam', 'Um amigo chamou você para jogar. Se entrar agora, a fase de hoje volta para o começo.', 'Entrar', vai, () => { NATIVO.steam.pede('recusar'); JG.tela = q; Telas.mostrar(...cobre); });
