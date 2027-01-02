@@ -382,7 +382,11 @@ setInterval(() => { if (document.hidden && !window.PARADO && JG.modo === 'online
 /* ---------- controles ---------- */
 const acorda = () => { som.ligado = P.som; som.iniciar(); som.volumes(P); entrar(); };
 /* o navegador só libera o som depois de um clique: a tela de abertura espera por ele, e o menu já entra com música */
-let espera = false; function entrar() { if (!espera) return; espera = false; const c = $('carga'); c.style.opacity = 0; setTimeout(() => c.remove(), 520); }
+/* a marca do estúdio cobre a carga por pelo menos MARCA_MS, contados de quando ela apareceu; a montagem da cena só começa depois que ela está na tela */
+const MARCA_MS = 2600; let marcaDesde = 0;
+const marcaVista = window.PARADO ? Promise.resolve() : ($('marca').querySelector('img').decode?.().catch(() => {}) || Promise.resolve()).then(() => new Promise(r => { requestAnimationFrame(() => requestAnimationFrame(r)); setTimeout(r, 1000); /* aba escondida não desenha */ })).then(() => { marcaDesde = performance.now(); });
+const marcaSai = () => { const m = $('marca'); if (!m || m.dataset.sai) return; m.dataset.sai = 1; if (window.PARADO) return m.remove(); m.style.opacity = 0; m.style.pointerEvents = 'none'; setTimeout(() => m.remove(), 460); };
+let espera = false; function entrar() { if (!espera) return; const m = $('marca'), coberta = m && !m.dataset.sai; marcaSai(); espera = false; const c = $('carga'); if (coberta) return c.remove(); /* do logo direto para o menu, sem piscar amarelo */ c.style.opacity = 0; setTimeout(() => c.remove(), 520); }
 addEventListener('pointerdown', acorda, true); addEventListener('keydown', e => { const abre = espera; acorda(); if (abre) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 let gesto = null; const tl = $('tela');
 tl.addEventListener('pointerdown', e => { if (JG.tela !== 'dia' || JG.locais === 2) return; gesto = { id: e.pointerId, x: e.clientX, y: e.clientY, a: Cena.arrasto, moveu: false }; try { tl.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -415,9 +419,11 @@ jaNoToque($('bFim'), pausar); $('bSair').onclick = () => JG.modo === 'infinito' 
 
 /* ---------- começo ---------- */
 async function comecarJogo(d) {
-  carregar(d); som.ligado = P.som; botaoSom(); try { await Promise.all([document.fonts.load('40px Knewave'), document.fonts.load('800 20px "Barlow Condensed"')]); } catch (e) {} await new Promise(r => setTimeout(r, 60));
-  try { for (const k of ORDEM) JG.icone[k] = Modelos.icone(k, 160); Cena.montar(); Cena.medir(); irMenu(); Cena.camera(99); atualizar(1 / 60); Cena.estrear(); Cena.desenhar(); espera = true; if (window.PARADO || window.NATIVO || navigator.userActivation?.hasBeenActive || !P.som) entrar(); else { const c = $('carga'); c.classList.add('pronta'); c.querySelector('p').textContent = _('Clique para entrar'); } window.PRONTO = true; if (!window.PARADO) Telas.estrear(); if (window.NATIVO && NATIVO.steam) Steam.ligar(); requestAnimationFrame(quadro); }
-  catch (e) { console.error(e); $('carga').querySelector('p').textContent = _('Este navegador está sem gráficos 3D. Ative a aceleração de hardware ou abra em outro navegador.'); }
+  carregar(d); som.ligado = P.som; botaoSom(); await marcaVista; try { await Promise.all([document.fonts.load('40px Knewave'), document.fonts.load('800 20px "Barlow Condensed"')]); } catch (e) {} await new Promise(r => setTimeout(r, 60));
+  try { for (const k of ORDEM) JG.icone[k] = Modelos.icone(k, 160); Cena.montar(); Cena.medir(); irMenu(); Cena.camera(99); atualizar(1 / 60); Cena.estrear(); Cena.desenhar(); espera = true; const direto = () => window.NATIVO || navigator.userActivation?.hasBeenActive || !P.som;
+    if (window.PARADO) entrar(); else { if (!direto()) { const c = $('carga'); c.classList.add('pronta'); c.querySelector('p').textContent = _('Clique para entrar'); } setTimeout(() => direto() ? entrar() : marcaSai(), Math.max(0, MARCA_MS - (performance.now() - marcaDesde))); }
+    window.PRONTO = true; if (!window.PARADO) Telas.estrear(); if (window.NATIVO && NATIVO.steam) Steam.ligar(); requestAnimationFrame(quadro); }
+  catch (e) { console.error(e); marcaSai(); $('carga').querySelector('p').textContent = _('Este navegador está sem gráficos 3D. Ative a aceleração de hardware ou abra em outro navegador.'); }
 }
 window.JOGO = { JG, Cena, Telas, som, get P() { return P; }, set P(v) { P = v; }, atualizar, irMenu, abrirFase, comecar, novaCampanha, loja, final, semFim, rapida, doisJogadores, saguao, salvar, converter, mapa, continuar, campanhas, estornar, vestiario, META_DUPLA, metades, conquista, Comando, iniciarRodada, novaPartida, entreRodadas, vitrine, elenco, montarRua, fecharFase, abrirFesta, FESTAS, custoCompra };
 window.claude?.hot?.snapshot?.(() => ({ P }));
